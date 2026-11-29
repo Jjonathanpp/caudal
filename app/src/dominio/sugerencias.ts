@@ -1,7 +1,9 @@
-// Las hasta tres sugerencias de la pantalla de Inicio. Solo proponen cosas
-// seguras (semáforo verde) que la persona puede hacer sin administrador.
+// Las hasta tres sugerencias de la pantalla Resumen. Solo proponen cosas
+// seguras (semáforo verde) que la persona puede hacer sin administrador, y
+// nada que no se pueda deshacer (la papelera nunca).
 
 import { bytes } from "./formato";
+import { PAPELERA } from "./limpieza";
 import type { App, ProgramaInicio, Zona } from "./tipos";
 
 export type Accion =
@@ -14,6 +16,8 @@ export interface Sugerencia {
   detalle: string;
   etiqueta: string;
   accion: Accion;
+  /** Pregunta antes de hacerlo, o `null` si es seguro o reversible. */
+  confirmacion: string | null;
 }
 
 export interface Datos {
@@ -43,6 +47,7 @@ function cerrarLaQueMasUsa(apps: App[]): Sugerencia | null {
     detalle: `Está usando ${bytes(candidata.ram)} de memoria.`,
     etiqueta: "Cerrar",
     accion: { tipo: "cerrarApp", id: candidata.id },
+    confirmacion: `¿Cerrar ${candidata.nombre}? Si tiene algo sin guardar, te lo va a preguntar antes.`,
   };
 }
 
@@ -54,17 +59,19 @@ function desactivarUnInicio(arranque: ProgramaInicio[]): Sugerencia | null {
     detalle: "La PC va a prender más rápido. Lo podés volver a activar cuando quieras.",
     etiqueta: "Desactivar",
     accion: { tipo: "desactivarInicio", id: candidato.id },
+    confirmacion: null,
   };
 }
 
 function limpiarLoQueSobra(zonas: Zona[]): Sugerencia | null {
-  const conAlgo = zonas.filter((z) => z.medicion.bytes > 0);
+  const conAlgo = zonas.filter((z) => z.id !== PAPELERA && z.medicion.bytes > 0);
   const total = conAlgo.reduce((suma, z) => suma + z.medicion.bytes, 0);
   if (total < LIMPIEZA_MINIMA) return null;
   return {
-    titulo: `Liberá ${bytes(total)} de archivos que no sirven`,
-    detalle: "Temporales viejos y la papelera. No toca tus documentos.",
+    titulo: `Liberá ${bytes(total)} de archivos temporales`,
+    detalle: "Archivos que los programas dejaron hace más de un día. No toca tus documentos ni la papelera.",
     etiqueta: "Limpiar",
     accion: { tipo: "limpiar", ids: conAlgo.map((z) => z.id) },
+    confirmacion: null,
   };
 }

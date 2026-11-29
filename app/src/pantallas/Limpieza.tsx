@@ -5,6 +5,7 @@ import { Aviso, Cargando, Vacio } from "../componentes/estado";
 import { Cifra, Encabezado, Fila, Lista } from "../componentes/estructura";
 import { aErrorApp } from "../dominio/errores";
 import { bytes } from "../dominio/formato";
+import { seleccionInicial } from "../dominio/limpieza";
 import type { ResultadoLimpieza } from "../dominio/tipos";
 import { useCarga } from "../hooks";
 
@@ -17,7 +18,7 @@ export function Limpieza() {
 
   const zonas = datos ?? [];
   useEffect(() => {
-    setElegidas(new Set((datos ?? []).filter((z) => z.medicion.bytes > 0).map((z) => z.id)));
+    setElegidas(seleccionInicial(datos ?? []));
   }, [datos]);
 
   const total = zonas.reduce((s, z) => s + z.medicion.bytes, 0);
@@ -98,7 +99,7 @@ export function Limpieza() {
             <div className="mt-5 flex items-center justify-between gap-8">
               <p className="max-w-[52ch] text-chico text-tinta-2">
                 Solo borramos temporales de más de un día, porque los más nuevos pueden estar en uso. Tus documentos, fotos y
-                descargas no se tocan.
+                descargas no se tocan. La papelera solo se vacía si la marcás: eso no se puede deshacer.
               </p>
               <Boton variante="accion" disabled={aLiberar === 0 || limpiando} onClick={() => void limpiar()}>
                 {limpiando ? "Limpiando…" : `Limpiar ${bytes(aLiberar)}`}
