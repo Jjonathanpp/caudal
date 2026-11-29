@@ -3,6 +3,7 @@
 
 use crate::{
     Error, Resultado,
+    ajustes::{Escritura, Raiz, paquete_valido},
     arranque::{Origen, ProgramaInicio, esta_habilitado, valor_aprobado},
     limpieza::Medicion,
 };
@@ -220,6 +221,87 @@ pub fn reiniciar_como_admin() -> Resultado<()> {
     // ShellExecuteW devuelve un valor mayor a 32 si pudo abrir el programa.
     if (r.0 as isize) <= 32 {
         return Err(Error::RequiereAdmin);
+    }
+    Ok(())
+}
+
+// ---------------------------------------------------------------- ajustes
+
+fn raiz(r: Raiz) -> RegKey {
+    match r {
+        Raiz::Usuario => RegKey::predef(HKEY_CURRENT_USER),
+        Raiz::Equipo => RegKey::predef(HKEY_LOCAL_MACHINE),
+    }
+}
+
+pub fn leer_dword(r: Raiz, clave: &str, valor: &str) -> Option<u32> {
+    raiz(r).open_subkey(clave).ok()?.get_value::<u32, _>(valor).ok()
+}
+
+pub fn escribir(escrituras: &[Escritura]) -> Resultado<()> {
+    for e in escrituras {
+        match e {
+            Escritura::Poner { raiz: r, clave, valor, dato } => {
+                let (k, _) = raiz(*r).create_subkey(clave).map_err(error_de_registro)?;
+                k.set_value(valor, dato).map_err(error_de_registro)?;
+            }
+            Escritura::Borrar { raiz: r, clave, valor } => {
+                let borrado = raiz(*r)
+                    .open_subkey_with_flags(clave, winreg::enums::KEY_SET_VALUE)
+                    .and_then(|k| k.delete_value(valor));
+                match borrado {
+                    Ok(()) => {}
+                    // Si ya no estaba, el resultado es el mismo: está borrado.
+                    Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+                    Err(e) => return Err(error_de_registro(e)),
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Corre un comando de PowerShell sin abrir ventana. Solo se usa con nombres
+/// de paquete validados por `paquete_valido`.
+fn powershell(comando: &str) -> Resultado<String> {
+    use std::os::windows::process::CommandExt;
+    const SIN_VENTANA: u32 = 0x0800_0000;
+    let salida = std::process::Command::new("powershell.exe")
+        .args(["-NoProfile", "-NonInteractive", "-Command", comando])
+        .creation_flags(SIN_VENTANA)
+        .output()?;
+    if !salida.status.success() {
+        let detalle = String::from_utf8_lossy(&salida.stderr).trim().to_string();
+        return Err(Error::Io(io::Error::other(detalle)));
+    }
+    Ok(String::from_utf8_lossy(&salida.stdout).into_owned())
+}
+
+fn validar(paquete: &str) -> Resultado<()> {
+    if paquete_valido(paquete) { Ok(()) } else { Err(Error::NoEncontrado(paquete.to_string())) }
+}
+
+pub fn app_instalada(paquete: &str) -> Resultado<bool> {
+    validar(paquete)?;
+    let nombres =
+        powershell(&format!("Get-AppxPackage -Name '{paquete}' | Select-Object -ExpandProperty Name"))?;
+    Ok(!nombres.trim().is_empty())
+}
+
+pub fn desinstalar_app(paquete: &str) -> Resultado<()> {
+    validar(paquete)?;
+    powershell(&format!("Get-AppxPackage -Name '{paquete}' | Remove-AppxPackage -ErrorAction Stop"))
+        .map(|_| ())
+}
+
+/// Abre un enlace con el programa que Windows tenga asignado (por ejemplo, la Tienda).
+pub fn abrir(url: &str) -> Resultado<()> {
+    // SAFETY: las cadenas viven hasta que vuelve la llamada.
+    let r = unsafe {
+        ShellExecuteW(None, w!("open"), &HSTRING::from(url), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL)
+    };
+    if (r.0 as isize) <= 32 {
+        return Err(Error::Io(io::Error::other("Windows no pudo abrir el enlace")));
     }
     Ok(())
 }
