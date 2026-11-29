@@ -11,6 +11,7 @@ import { useCarga } from "../hooks";
 
 type Orden = "ram" | "cpu";
 type EstadoFila =
+  | { tipo: "porQueNo" }
   | { tipo: "confirmando" }
   | { tipo: "pedido" }
   | { tipo: "cerrada" }
@@ -136,14 +137,23 @@ function FilaApp({ app, estado, marcar, cerrar }: FilaAppProps) {
         </>
       }
       control={
-        <Boton
-          className="w-[5.5rem] justify-center"
-          disabled={protegida || estado?.tipo === "confirmando"}
-          title={protegida ? "Es parte de Windows: no se puede cerrar desde acá." : undefined}
-          onClick={() => marcar(app.id, { tipo: "confirmando" })}
-        >
-          Cerrar
-        </Boton>
+        protegida ? (
+          <Boton
+            className="w-[5.5rem] justify-center"
+            aria-expanded={estado?.tipo === "porQueNo"}
+            onClick={() => marcar(app.id, estado?.tipo === "porQueNo" ? null : { tipo: "porQueNo" })}
+          >
+            ¿Por qué no?
+          </Boton>
+        ) : (
+          <Boton
+            className="w-[5.5rem] justify-center"
+            disabled={estado?.tipo === "confirmando"}
+            onClick={() => marcar(app.id, { tipo: "confirmando" })}
+          >
+            Cerrar
+          </Boton>
+        )
       }
       debajo={<DetalleCierre app={app} estado={estado} marcar={marcar} cerrar={cerrar} />}
     />
@@ -153,6 +163,15 @@ function FilaApp({ app, estado, marcar, cerrar }: FilaAppProps) {
 function DetalleCierre({ app, estado, marcar, cerrar }: FilaAppProps) {
   if (!estado) return null;
   switch (estado.tipo) {
+    case "porQueNo":
+      return (
+        <Aviso tono="info">
+          {app.siSeCierra
+            ? `Si se cerrara: ${app.siSeCierra}`
+            : "Es parte de Windows o de otro usuario de esta PC. Si se cerrara, algo podría dejar de funcionar."}{" "}
+          Por eso esta app no te deja cerrarlo.
+        </Aviso>
+      );
     case "confirmando":
       return (
         <Aviso

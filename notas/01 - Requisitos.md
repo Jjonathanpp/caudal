@@ -47,6 +47,12 @@ Concretamente, la app se compromete a:
 - Limpiar archivos temporales y vaciar la papelera mostrando cuánto espacio se libera.
 - Instalador descargable.
 
+### Entra en la segunda tanda (decidido el 2026-11-29, ver [[04 - Investigación Windows 11]])
+- Pantalla de **ajustes de Windows**: IA (Copilot, Recall, Paint), procesos de fondo (Widgets, Edge, grabación de juegos), datos y publicidad (telemetría al mínimo permitido, ID de publicidad, sugerencias, Optimización de entrega). Todo con respaldo y «Deshacer».
+- **Modo administrador** a pedido, explicado.
+- Explicar por qué no se puede cerrar cada proceso protegido.
+- Servicio de telemetría **DiagTrack** como opción avanzada (deshabilitar, nunca borrar).
+
 ### Queda para después
 - Analizador de disco (qué carpetas ocupan más, archivos grandes y duplicados).
 - Limpieza de caché de navegadores.
@@ -55,7 +61,7 @@ Concretamente, la app se compromete a:
 - Idioma inglés.
 
 ### No entra (decidido)
-- Desactivar o modificar **servicios** de Windows: demasiado riesgo para el usuario objetivo.
+- Desactivar o modificar **servicios** de Windows: demasiado riesgo para el usuario objetivo. **Única excepción:** DiagTrack, como opción avanzada (ver arriba).
 - «Limpiador de registro»: no mejora el rendimiento y puede romper cosas.
 - «Liberador de RAM»: Windows ya administra la memoria; vaciarla a la fuerza empeora el rendimiento.
 - Versión para Linux o macOS.

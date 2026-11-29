@@ -1,5 +1,6 @@
 use crate::{
     Error, Resultado,
+    ajustes::{Escritura, Raiz},
     arranque::{Origen, ProgramaInicio},
     limpieza::Medicion,
 };
@@ -35,5 +36,25 @@ pub fn es_admin() -> bool {
 }
 
 pub fn reiniciar_como_admin() -> Resultado<()> {
+    Err(Error::NoSoportado)
+}
+
+pub fn leer_dword(_raiz: Raiz, _clave: &str, _valor: &str) -> Option<u32> {
+    None
+}
+
+pub fn escribir(_escrituras: &[Escritura]) -> Resultado<()> {
+    Err(Error::NoSoportado)
+}
+
+pub fn app_instalada(_paquete: &str) -> Resultado<bool> {
+    Err(Error::NoSoportado)
+}
+
+pub fn desinstalar_app(_paquete: &str) -> Resultado<()> {
+    Err(Error::NoSoportado)
+}
+
+pub fn abrir(_url: &str) -> Resultado<()> {
     Err(Error::NoSoportado)
 }

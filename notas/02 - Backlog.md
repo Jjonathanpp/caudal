@@ -29,6 +29,7 @@ actualizado: 2026-11-29
 | EP-5 | Limpieza | Must | 8 h | 🟨 falta probar en Windows |
 | EP-6 | Distribución | Must (8 h) / Should (4 h) | 12 h | 🟨 en curso |
 | EP-7 | Experiencia de uso | Should | 11 h | 🟨 en curso |
+| EP-9 | Ajustes de Windows (IA, fondo, datos) | Must | 22 h | 🟨 falta probar en Windows |
 | EP-8 | Después del MVP | Could | — | ⬜ |
 
 ---
@@ -115,6 +116,24 @@ actualizado: 2026-11-29
 - [/] US-7.2 Deshacer: hecho en «Al prender la PC». Falta un historial de cambios. (4 h)
 - [x] US-7.3 Tema claro y oscuro que sigue al de Windows. (2 h) — 2026-11-29
 - [ ] US-7.4 Escribir `DESIGN.md` del mundo visual con `/impeccable document`. (1 h)
+
+## EP-9 · Ajustes de Windows (Must) — ver [[04 - Investigación Windows 11]]
+
+### US-9.1 — Como usuario, quiero apagar lo que Windows hace en segundo plano sin entender el registro, y poder volver atrás.
+- [x] T-9.1.1 Núcleo de ajustes: catálogo, estado real, plan de aplicar y deshacer con respaldo, idempotente. Con tests. (2 h)
+- [/] T-9.1.2 Respaldo en disco (guardar antes de escribir) y escritura en el registro; sin admin en HKLM → «requiere administrador». (2 h)
+- [/] T-9.1.3 Catálogo (12 ajustes): IA (Recall, Paint), fondo (Widgets, Edge, grabación de juegos, apps en segundo plano), datos (telemetría, ID de publicidad, sugerencias, Optimización de entrega), avanzado (DiagTrack). (2 h)
+- [/] T-9.1.4 Copilot: detectar y desinstalar la app; para volver, abrir la Tienda. (2 h)
+- [x] T-9.1.5 Pantalla «Ajustes de Windows» por categoría, con «Aplicar lo recomendado». (2 h)
+- [/] T-9.1.6 Test en el CI contra el registro real de Windows (aplicar y deshacer). (1 h)
+- [ ] T-9.1.7 Medir la RAM y los procesos antes y después, y mostrar la diferencia real. (2 h)
+- [ ] T-9.1.8 Probar cada ajuste en mi PC con Windows 11 y anotar qué cambia de verdad. (3 h)
+
+### US-9.2 — Como usuario, quiero entender por qué la app me pide permisos de administrador.
+- [x] T-9.2.1 Botón «Activar modo administrador» con explicación, reutilizable en todas las pantallas. (2 h)
+
+### US-9.3 — Como usuario, quiero saber por qué no puedo cerrar un proceso protegido.
+- [x] T-9.3.1 «¿Por qué no se puede cerrar?» en cada app roja, con qué dejaría de andar. (2 h)
 
 ## EP-8 · Después del MVP (Could)
 

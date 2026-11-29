@@ -2,11 +2,12 @@ import { CircleAlert, CircleCheck, CircleHelp, Info, Lock, type LucideIcon } fro
 import type { ReactNode } from "react";
 import type { Semaforo } from "../dominio/tipos";
 
-type Contexto = "app" | "inicio";
+type Contexto = "app" | "inicio" | "ajuste";
 
 const TEXTO: Record<Contexto, Record<Semaforo, string>> = {
   app: { verde: "Se puede cerrar", amarillo: "Depende de vos", rojo: "Es de Windows" },
   inicio: { verde: "Se puede desactivar", amarillo: "Depende de vos", rojo: "Es de Windows" },
+  ajuste: { verde: "Recomendado", amarillo: "Con cuidado", rojo: "No recomendado" },
 };
 
 const ICONO: Record<Semaforo, LucideIcon> = { verde: CircleCheck, amarillo: CircleHelp, rojo: Lock };

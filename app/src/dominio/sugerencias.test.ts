@@ -9,6 +9,7 @@ const app = (cambios: Partial<App>): App => ({
   ruta: null,
   categoria: "multimedia",
   explicacion: "",
+  siSeCierra: null,
   semaforo: "verde",
   procesos: 3,
   cpu: 1,

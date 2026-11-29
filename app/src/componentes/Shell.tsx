@@ -1,13 +1,23 @@
-import { AppWindow, Eraser, Power, ReceiptText, ShieldCheck, ShieldOff, type LucideIcon } from "lucide-react";
+import {
+  AppWindow,
+  Eraser,
+  Power,
+  ReceiptText,
+  ShieldCheck,
+  SlidersHorizontal,
+  type LucideIcon,
+} from "lucide-react";
 import type { ReactNode } from "react";
+import { BotonModoAdmin } from "./ModoAdmin";
 
-export type Pantalla = "resumen" | "apps" | "arranque" | "limpieza";
+export type Pantalla = "resumen" | "apps" | "arranque" | "limpieza" | "windows";
 
 export const PANTALLAS: { id: Pantalla; nombre: string; icono: LucideIcon }[] = [
   { id: "resumen", nombre: "Resumen", icono: ReceiptText },
   { id: "apps", nombre: "Apps abiertas", icono: AppWindow },
   { id: "arranque", nombre: "Al prender la PC", icono: Power },
   { id: "limpieza", nombre: "Limpieza", icono: Eraser },
+  { id: "windows", nombre: "Ajustes", icono: SlidersHorizontal },
 ];
 
 export const NOMBRE_APP = "Optimizador PC";
@@ -51,10 +61,15 @@ export function Shell({ actual, esAdmin, alElegir, aviso, children }: ShellProps
             );
           })}
         </ul>
-        <p className="mt-auto flex items-center gap-2 px-2.5 text-chico text-banda-tinta-2">
-          {esAdmin ? <ShieldCheck size={15} aria-hidden /> : <ShieldOff size={15} aria-hidden />}
-          {esAdmin ? "Abierta como administrador" : "Sin permisos de administrador"}
-        </p>
+        <div className="mt-auto px-2.5 text-chico text-banda-tinta-2">
+          {esAdmin ? (
+            <p className="flex items-center gap-2">
+              <ShieldCheck size={15} aria-hidden /> Modo administrador activo
+            </p>
+          ) : (
+            <BotonModoAdmin enBanda />
+          )}
+        </div>
       </nav>
       <main className="overflow-y-auto">
         {aviso}

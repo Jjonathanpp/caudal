@@ -4,13 +4,14 @@
 //! interpretar valores del registro) es puro y tiene tests. El acceso a la API
 //! de Windows vive en `win` y solo compila en Windows.
 
+pub mod ajustes;
 pub mod arranque;
 pub mod catalogo;
 pub mod error;
 pub mod limpieza;
 pub mod procesos;
 pub mod sistema;
-mod win;
+pub(crate) mod win;
 
 pub use error::{Error, Resultado};
 pub use sistema::{Cierre, EstadoSistema, Sistema};

@@ -5,6 +5,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import * as demo from "./demo";
 import type {
+  Ajuste,
   App,
   Cierre,
   EstadoSistema,
@@ -28,6 +29,9 @@ export const api = {
     llamar<void>("cambiar_arranque", { id, habilitar }),
   zonasLimpieza: () => llamar<Zona[]>("zonas_limpieza"),
   limpiar: (ids: string[]) => llamar<ResultadoLimpieza>("limpiar", { ids }),
+  listarAjustes: () => llamar<Ajuste[]>("listar_ajustes"),
+  aplicarAjuste: (id: string) => llamar<void>("aplicar_ajuste", { id }),
+  deshacerAjuste: (id: string) => llamar<void>("deshacer_ajuste", { id }),
   esAdmin: () => llamar<boolean>("es_admin"),
   reiniciarComoAdmin: () => llamar<void>("reiniciar_como_admin"),
 };

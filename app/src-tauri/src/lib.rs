@@ -4,6 +4,7 @@
 
 use nucleo::{
     Cierre, Error, EstadoSistema, Sistema,
+    ajustes::{self, Ajustes},
     arranque::{self, ProgramaInicio},
     limpieza::{self, ResultadoLimpieza, Zona},
     procesos::App,
@@ -65,6 +66,21 @@ async fn limpiar(ids: Vec<String>) -> Result<ResultadoLimpieza, Error> {
 }
 
 #[tauri::command]
+async fn listar_ajustes(ajustes: State<'_, Ajustes>) -> Result<Vec<ajustes::Vista>, Error> {
+    Ok(ajustes.listar())
+}
+
+#[tauri::command]
+async fn aplicar_ajuste(ajustes: State<'_, Ajustes>, id: String) -> Result<(), Error> {
+    ajustes.aplicar(&id)
+}
+
+#[tauri::command]
+async fn deshacer_ajuste(ajustes: State<'_, Ajustes>, id: String) -> Result<(), Error> {
+    ajustes.deshacer(&id)
+}
+
+#[tauri::command]
 fn es_admin() -> bool {
     nucleo::es_admin()
 }
@@ -101,6 +117,8 @@ pub fn run() {
     tauri::Builder::default()
         .manage(Estado(Mutex::new(sistema)))
         .setup(|app| {
+            let datos = app.path().app_data_dir()?;
+            app.manage(Ajustes::new(datos.join("respaldo-ajustes.json")));
             monitorear(app.handle().clone());
             Ok(())
         })
@@ -112,6 +130,9 @@ pub fn run() {
             cambiar_arranque,
             zonas_limpieza,
             limpiar,
+            listar_ajustes,
+            aplicar_ajuste,
+            deshacer_ajuste,
             es_admin,
             reiniciar_como_admin,
         ])

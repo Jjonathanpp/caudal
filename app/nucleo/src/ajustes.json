@@ -1,0 +1,161 @@
+[
+  {
+    "id": "copilot",
+    "categoria": "ia",
+    "riesgo": "verde",
+    "mejora": "Memoria",
+    "nombre": "Desinstalar Copilot",
+    "explicacion": "La app de Copilot puede arrancar sola y quedarse abierta. Si no la usás, desinstalala: la podés volver a instalar cuando quieras desde la Microsoft Store.",
+    "nota": "Windows a veces la reinstala con una actualización. Si vuelve, la vas a ver acá de nuevo.",
+    "tipo": "app",
+    "paquete": "Microsoft.Copilot",
+    "tienda": "ms-windows-store://search/?query=Copilot"
+  },
+  {
+    "id": "recall",
+    "categoria": "ia",
+    "riesgo": "verde",
+    "mejora": "Privacidad",
+    "nombre": "Que Windows no guarde capturas de tu pantalla (Recall)",
+    "explicacion": "Recall saca capturas de lo que hacés para que la IA lo busque después. Solo existe en las PC «Copilot+»: si la tuya no es una, este ajuste no cambia nada.",
+    "tipo": "registro",
+    "cambios": [
+      { "raiz": "usuario", "clave": "SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI", "valor": "DisableAIDataAnalysis", "dato": 1 }
+    ]
+  },
+  {
+    "id": "paint-ia",
+    "categoria": "ia",
+    "riesgo": "verde",
+    "mejora": "Privacidad",
+    "nombre": "Paint sin inteligencia artificial",
+    "explicacion": "Apaga Cocreator, el relleno generativo y Image Creator, que mandan tus dibujos a la nube. Paint sigue funcionando como siempre.",
+    "tipo": "registro",
+    "cambios": [
+      { "raiz": "equipo", "clave": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint", "valor": "DisableCocreator", "dato": 1 },
+      { "raiz": "equipo", "clave": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint", "valor": "DisableGenerativeFill", "dato": 1 },
+      { "raiz": "equipo", "clave": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\Paint", "valor": "DisableImageCreator", "dato": 1 }
+    ]
+  },
+  {
+    "id": "widgets",
+    "categoria": "fondo",
+    "riesgo": "verde",
+    "mejora": "Memoria",
+    "nombre": "Apagar los Widgets",
+    "explicacion": "Las noticias y el clima del costado de la barra de tareas. Quedan funcionando todo el tiempo, aunque no los mires.",
+    "nota": "Se nota después de cerrar sesión o reiniciar.",
+    "tipo": "registro",
+    "cambios": [
+      { "raiz": "equipo", "clave": "SOFTWARE\\Policies\\Microsoft\\Dsh", "valor": "AllowNewsAndInterests", "dato": 0 }
+    ]
+  },
+  {
+    "id": "edge-fondo",
+    "categoria": "fondo",
+    "riesgo": "verde",
+    "mejora": "Memoria",
+    "nombre": "Que Edge no quede abierto de fondo",
+    "explicacion": "Edge arranca con Windows «por si acaso» y sigue abierto aunque lo cierres. Con esto se cierra de verdad. A cambio, tarda un poco más en abrir.",
+    "tipo": "registro",
+    "cambios": [
+      { "raiz": "equipo", "clave": "SOFTWARE\\Policies\\Microsoft\\Edge", "valor": "StartupBoostEnabled", "dato": 0 },
+      { "raiz": "equipo", "clave": "SOFTWARE\\Policies\\Microsoft\\Edge", "valor": "BackgroundModeEnabled", "dato": 0 }
+    ]
+  },
+  {
+    "id": "grabacion-juegos",
+    "categoria": "fondo",
+    "riesgo": "verde",
+    "mejora": "Juegos",
+    "nombre": "Apagar la grabación de juegos de fondo",
+    "explicacion": "La Xbox Game Bar puede grabar en segundo plano mientras jugás. Si no grabás tus partidas, apagarla libera recursos al jugar.",
+    "tipo": "registro",
+    "cambios": [
+      { "raiz": "equipo", "clave": "SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR", "valor": "AllowGameDVR", "dato": 0 }
+    ]
+  },
+  {
+    "id": "apps-fondo",
+    "categoria": "fondo",
+    "riesgo": "amarillo",
+    "mejora": "Memoria",
+    "nombre": "Que las apps de la Tienda no trabajen de fondo",
+    "explicacion": "Las apps de la Microsoft Store dejan de funcionar cuando no las estás usando. Ojo: algunas, como WhatsApp o Teams de la Tienda, pueden dejar de avisarte los mensajes nuevos.",
+    "tipo": "registro",
+    "cambios": [
+      { "raiz": "equipo", "clave": "SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy", "valor": "LetAppsRunInBackground", "dato": 2 }
+    ]
+  },
+  {
+    "id": "telemetria",
+    "categoria": "datos",
+    "riesgo": "verde",
+    "mejora": "Privacidad",
+    "nombre": "Datos de diagnóstico al mínimo",
+    "explicacion": "Windows le manda datos de uso a Microsoft. Esto los baja al mínimo que permite tu versión («Obligatorio»). En Windows Home y Pro no se pueden apagar del todo.",
+    "tipo": "registro",
+    "cambios": [
+      { "raiz": "equipo", "clave": "SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection", "valor": "AllowTelemetry", "dato": 1 }
+    ]
+  },
+  {
+    "id": "id-publicidad",
+    "categoria": "datos",
+    "riesgo": "verde",
+    "mejora": "Privacidad",
+    "nombre": "Apagar el ID de publicidad",
+    "explicacion": "Es un número que identifica tu PC para que las apps te muestren anuncios a tu medida.",
+    "tipo": "registro",
+    "cambios": [
+      { "raiz": "usuario", "clave": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo", "valor": "Enabled", "dato": 0 }
+    ]
+  },
+  {
+    "id": "sugerencias",
+    "categoria": "datos",
+    "riesgo": "verde",
+    "mejora": "Privacidad",
+    "nombre": "Sin anuncios ni «sugerencias» de Windows",
+    "explicacion": "Apaga las sugerencias del menú Inicio, de la pantalla de bloqueo y de la Configuración, y evita que Windows instale por su cuenta apps que promociona.",
+    "nota": "Microsoft cambia estos valores entre versiones: si vuelve a aparecer publicidad, avisanos.",
+    "tipo": "registro",
+    "cambios": [
+      { "raiz": "usuario", "clave": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "valor": "SubscribedContent-338387Enabled", "dato": 0 },
+      { "raiz": "usuario", "clave": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "valor": "SubscribedContent-338388Enabled", "dato": 0 },
+      { "raiz": "usuario", "clave": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "valor": "SubscribedContent-338389Enabled", "dato": 0 },
+      { "raiz": "usuario", "clave": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "valor": "SubscribedContent-338393Enabled", "dato": 0 },
+      { "raiz": "usuario", "clave": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "valor": "SubscribedContent-353694Enabled", "dato": 0 },
+      { "raiz": "usuario", "clave": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "valor": "SubscribedContent-353696Enabled", "dato": 0 },
+      { "raiz": "usuario", "clave": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "valor": "SystemPaneSuggestionsEnabled", "dato": 0 },
+      { "raiz": "usuario", "clave": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "valor": "SilentInstalledAppsEnabled", "dato": 0 },
+      { "raiz": "usuario", "clave": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "valor": "SoftLandingEnabled", "dato": 0 },
+      { "raiz": "usuario", "clave": "SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager", "valor": "RotatingLockScreenOverlayEnabled", "dato": 0 }
+    ]
+  },
+  {
+    "id": "entrega-compartida",
+    "categoria": "datos",
+    "riesgo": "verde",
+    "mejora": "Internet",
+    "nombre": "Que Windows no use tu internet para otras PC",
+    "explicacion": "Windows puede usar tu conexión para pasarles actualizaciones a otras computadoras por internet. Con esto solo descarga lo tuyo, y las actualizaciones te siguen llegando normal.",
+    "tipo": "registro",
+    "cambios": [
+      { "raiz": "equipo", "clave": "SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization", "valor": "DODownloadMode", "dato": 0 }
+    ]
+  },
+  {
+    "id": "diagtrack",
+    "categoria": "avanzado",
+    "riesgo": "amarillo",
+    "mejora": "Privacidad",
+    "nombre": "Deshabilitar el servicio de telemetría (DiagTrack)",
+    "explicacion": "Es el servicio que junta y envía los datos de diagnóstico. Deshabilitarlo ayuda poco al rendimiento y Windows igual manda lo esencial. No se borra: se puede volver a habilitar.",
+    "nota": "Se aplica al reiniciar la PC.",
+    "tipo": "registro",
+    "cambios": [
+      { "raiz": "equipo", "clave": "SYSTEM\\CurrentControlSet\\Services\\DiagTrack", "valor": "Start", "dato": 4 }
+    ]
+  }
+]

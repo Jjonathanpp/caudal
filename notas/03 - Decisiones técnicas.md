@@ -64,3 +64,14 @@ Cada decisión con **qué**, **por qué** y **qué descarté**. Si una decisión
 
 ## D-13 · Ramas y PR, nunca directo a `main` (2026-11-29)
 - Todo entra por PR con el CI en verde.
+
+## D-14 · Ajustes de Windows como datos, con respaldo (2026-11-29)
+- Cada ajuste es una entrada de `ajustes.json` (como el catálogo de procesos): qué valores del registro cambia, o qué app desinstala.
+- Antes de cambiar un valor se guarda el original en un respaldo (`respaldo-ajustes.json` en la carpeta de datos de la app). «Deshacer» lo deja como estaba, incluso si el valor no existía. Aplicar dos veces da lo mismo, y si se corta a la mitad, repetir lo termina.
+- La app lee el registro para mostrar el estado real: si una actualización de Windows lo revierte, se ve.
+
+## D-15 · Administrador a pedido (2026-11-29, confirma D-06)
+- La app abre sin el cartel de Windows. Lo que es solo de mi usuario funciona siempre; lo que cambia toda la PC muestra un candado y «Activar modo administrador», con una explicación de por qué Windows pide permiso.
+
+## D-16 · No «liberar RAM» (2026-11-29)
+- No se vacía la memoria ni la lista de espera: es caché y vaciarla hace todo más lento (ver [[04 - Investigación Windows 11]]). Se baja la RAM cerrando lo que sobra (Widgets, Edge en segundo plano, Copilot, apps al inicio).

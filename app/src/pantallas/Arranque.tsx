@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api } from "../api";
 import { Boton, Interruptor } from "../componentes/controles";
+import { AvisoModoAdmin } from "../componentes/ModoAdmin";
 import { Aviso, Cargando, Semaforo, Vacio } from "../componentes/estado";
 import { Encabezado, Fila, Lista } from "../componentes/estructura";
 import { aErrorApp, type ErrorApp } from "../dominio/errores";
@@ -97,25 +98,8 @@ function MensajeArranque({ mensaje, deshacer }: { mensaje: Mensaje; deshacer: (p
   }
   if (mensaje.error.codigo === "requiereAdmin") {
     return (
-      <Aviso tono="error" accion={<AbrirComoAdmin />}>
-        Ese programa arranca para todos los usuarios de la PC, así que el cambio necesita permisos de administrador.
-      </Aviso>
+      <AvisoModoAdmin motivo="Ese programa arranca para todos los usuarios de la PC, así que Windows pide permiso de administrador para cambiarlo." />
     );
   }
   return <Aviso tono="error">{mensaje.error.mensaje}</Aviso>;
-}
-
-function AbrirComoAdmin() {
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <div className="flex items-center gap-3">
-      {error && <span className="text-chico">{error}</span>}
-      <Boton
-        variante="accion"
-        onClick={() => api.reiniciarComoAdmin().catch((e: unknown) => setError(aErrorApp(e).mensaje))}
-      >
-        Abrir como administrador
-      </Boton>
-    </div>
-  );
 }

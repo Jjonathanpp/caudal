@@ -2,6 +2,7 @@
 // real: la interfaz lo avisa con una franja de «Vista de demostración».
 
 import type {
+  Ajuste,
   App,
   Cierre,
   EstadoSistema,
@@ -14,8 +15,15 @@ const MB = 1024 ** 2;
 const GB = 1024 ** 3;
 
 function app(id: string, nombre: string, semaforo: App["semaforo"], ram: number, cpu: number, procesos: number, explicacion: string, categoria: string): App {
-  return { id, nombre, exe: id, ruta: null, categoria, explicacion, semaforo, procesos, cpu, ram };
+  return { id, nombre, exe: id, ruta: null, categoria, explicacion, siSeCierra: SI_SE_CIERRA[id] ?? null, semaforo, procesos, cpu, ram };
 }
+
+const SI_SE_CIERRA: Record<string, string> = {
+  "msmpeng.exe": "La PC queda sin antivirus.",
+  "explorer.exe": "Desaparecen la barra de tareas, el menú Inicio y el escritorio.",
+  "svchost.exe": "Pueden dejar de andar internet, el sonido, la impresora o las actualizaciones, según el servicio.",
+  "dwm.exe": "La pantalla parpadea y queda en negro hasta que Windows lo vuelve a abrir.",
+};
 
 let apps: App[] = [
   app("chrome.exe", "Google Chrome", "verde", 1.9 * GB, 6.2, 24, "Navegador web. Cada pestaña suma memoria: cerrá las que no uses.", "navegador"),
@@ -49,6 +57,32 @@ let zonas: Zona[] = [
   { id: "temp-windows", nombre: "Temporales de Windows", descripcion: "Restos de instalaciones y actualizaciones.", medicion: { bytes: 610 * MB, archivos: 402 } },
   { id: "papelera", nombre: "Papelera de reciclaje", descripcion: "Archivos que ya borraste.", medicion: { bytes: 230 * MB, archivos: 37 } },
 ];
+
+function ajuste(id: string, categoria: Ajuste["categoria"], nombre: string, explicacion: string, extra: Partial<Ajuste> = {}): Ajuste {
+  return { id, categoria, nombre, explicacion, nota: null, riesgo: "verde", mejora: "Privacidad", tipo: "registro", requiereAdmin: true, estado: "noAplicado", ...extra };
+}
+
+let ajustes: Ajuste[] = [
+  ajuste("copilot", "ia", "Desinstalar Copilot", "La app de Copilot puede arrancar sola y quedarse abierta. Si no la usás, desinstalala: la podés volver a instalar cuando quieras desde la Microsoft Store.", { tipo: "app", requiereAdmin: false, mejora: "Memoria", nota: "Windows a veces la reinstala con una actualización. Si vuelve, la vas a ver acá de nuevo." }),
+  ajuste("recall", "ia", "Que Windows no guarde capturas de tu pantalla (Recall)", "Recall saca capturas de lo que hacés para que la IA lo busque después. Solo existe en las PC «Copilot+»: si la tuya no es una, este ajuste no cambia nada.", { requiereAdmin: false }),
+  ajuste("paint-ia", "ia", "Paint sin inteligencia artificial", "Apaga Cocreator, el relleno generativo y Image Creator, que mandan tus dibujos a la nube. Paint sigue funcionando como siempre."),
+  ajuste("widgets", "fondo", "Apagar los Widgets", "Las noticias y el clima del costado de la barra de tareas. Quedan funcionando todo el tiempo, aunque no los mires.", { mejora: "Memoria", nota: "Se nota después de cerrar sesión o reiniciar." }),
+  ajuste("edge-fondo", "fondo", "Que Edge no quede abierto de fondo", "Edge arranca con Windows «por si acaso» y sigue abierto aunque lo cierres. Con esto se cierra de verdad. A cambio, tarda un poco más en abrir.", { mejora: "Memoria" }),
+  ajuste("grabacion-juegos", "fondo", "Apagar la grabación de juegos de fondo", "La Xbox Game Bar puede grabar en segundo plano mientras jugás. Si no grabás tus partidas, apagarla libera recursos al jugar.", { mejora: "Juegos" }),
+  ajuste("apps-fondo", "fondo", "Que las apps de la Tienda no trabajen de fondo", "Las apps de la Microsoft Store dejan de funcionar cuando no las estás usando. Ojo: algunas, como WhatsApp o Teams de la Tienda, pueden dejar de avisarte los mensajes nuevos.", { riesgo: "amarillo", mejora: "Memoria" }),
+  ajuste("telemetria", "datos", "Datos de diagnóstico al mínimo", "Windows le manda datos de uso a Microsoft. Esto los baja al mínimo que permite tu versión («Obligatorio»). En Windows Home y Pro no se pueden apagar del todo."),
+  ajuste("id-publicidad", "datos", "Apagar el ID de publicidad", "Es un número que identifica tu PC para que las apps te muestren anuncios a tu medida.", { requiereAdmin: false, estado: "aplicado" }),
+  ajuste("sugerencias", "datos", "Sin anuncios ni «sugerencias» de Windows", "Apaga las sugerencias del menú Inicio, de la pantalla de bloqueo y de la Configuración, y evita que Windows instale por su cuenta apps que promociona.", { requiereAdmin: false, estado: "parcial" }),
+  ajuste("entrega-compartida", "datos", "Que Windows no use tu internet para otras PC", "Windows puede usar tu conexión para pasarles actualizaciones a otras computadoras por internet. Con esto solo descarga lo tuyo, y las actualizaciones te siguen llegando normal.", { mejora: "Internet" }),
+  ajuste("diagtrack", "avanzado", "Deshabilitar el servicio de telemetría (DiagTrack)", "Es el servicio que junta y envía los datos de diagnóstico. Deshabilitarlo ayuda poco al rendimiento y Windows igual manda lo esencial. No se borra: se puede volver a habilitar.", { riesgo: "amarillo", nota: "Se aplica al reiniciar la PC." }),
+];
+
+function cambiarAjuste(id: unknown, aplicar: boolean): Promise<never> | null {
+  const a = ajustes.find((x) => x.id === id);
+  if (a?.requiereAdmin) return error("requiereAdmin", "Este cambio necesita permisos de administrador.");
+  ajustes = ajustes.map((x) => (x.id === id ? { ...x, estado: aplicar ? "aplicado" : "noAplicado" } : x));
+  return null;
+}
 
 let cpu = 23;
 function estado(): EstadoSistema {
@@ -92,6 +126,12 @@ export function responder<T>(comando: string, args: Record<string, unknown> = {}
       zonas = zonas.map((z) => (ids.includes(z.id) ? { ...z, medicion: { bytes: 0, archivos: 0 } } : z));
       return r(resultado, 1200);
     }
+    case "listar_ajustes":
+      return r(ajustes, 400);
+    case "aplicar_ajuste":
+      return (cambiarAjuste(args.id, true) as Promise<T> | null) ?? r(undefined, 500);
+    case "deshacer_ajuste":
+      return (cambiarAjuste(args.id, false) as Promise<T> | null) ?? r(undefined, 500);
     case "es_admin":
       return r(false, 0);
     case "reiniciar_como_admin":
