@@ -53,3 +53,22 @@ cd ~/optimizador-pc/app && npm run tauri dev
 
 - Abrir el PR de la rama `feature/mvp-base` hacia `main` y mirar que el CI pase.
 - Elegir licencia y nombre definitivo.
+
+## Segunda parte: primera prueba en Windows
+
+Instalé el `setup.exe` del CI en una PC con Windows. En «Apps abiertas» ordené por procesador y cerré «Componente web de Edge»: la app tiró un error y quedó en blanco. Al reabrirla anduvo.
+
+**Causa:** la interfaz de la propia app corre dentro de WebView2 (`msedgewebview2.exe`). Las apps se agrupaban solo por nombre de ejecutable y solo se excluía el proceso principal de la app, no sus hijos. El grupo «Componente web de Edge» (amarillo, cerrable) incluía los procesos de la propia app y de otras (Teams, Widgets). Al cerrarlo, murió la interfaz.
+
+**Arreglo de raíz (ub-mode: rediseñar en vez de parchear):** una app es el programa más sus procesos ayudantes.
+- Cada proceso trae su padre. Los «componentes compartidos» del catálogo (`msedgewebview2.exe`, `conhost.exe`) se suman a la app que los abrió.
+- La propia app y todo lo que cuelga de ella no aparece nunca.
+- Un WebView2 sin dueño conocido es rojo («cerrá la app que lo usa»).
+- Tests: 4 nuevos de agrupación (con ciclos de padres) y uno contra el sistema real: un proceso hijo de la propia app no aparece en la lista.
+
+**Además, revisando todo:**
+- Tests que corren contra Windows real en el CI: desactivar y reactivar un programa de inicio en el registro (y que la entrada no se borre), id inexistente, descripción de `cmd.exe`, carpetas temporales encontradas.
+- La sugerencia «Cerrar» del Resumen ahora pide confirmación (antes cerraba con un clic).
+- La papelera nunca se sugiere y viene desmarcada en Limpieza: vaciarla no se puede deshacer.
+- El valor «(Predeterminado)» de las claves `Run` ya no aparece como programa.
+- Se sacó el `.msi`: solo queda el `setup.exe` en español.

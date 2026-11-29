@@ -73,6 +73,7 @@ actualizado: 2026-11-29
 
 ### US-3.3 — Como usuario, quiero cerrar una app que consume mucho.
 - [/] T-3.3.1 `cerrar_app`: primero el cierre amable (WM_CLOSE); forzar es una segunda opción explícita. Rechaza los protegidos. (2 h)
+- [x] T-3.3.3 **Bug (probado en Windows):** cerrar «Componente web de Edge» cerraba la propia app (pantalla en blanco). Ahora una app es el programa + sus procesos ayudantes (WebView2 se suma a quien lo abrió), la propia app y sus hijos no aparecen nunca y un WebView2 sin dueño es rojo. Con tests. (2 h) — 2026-11-29
 - [ ] T-3.3.2 Probar en la VM con Word con un documento sin guardar. (1 h)
 
 ## EP-4 · Programas de arranque (Must) — RF-06, RF-07, RNF-04
@@ -93,13 +94,13 @@ actualizado: 2026-11-29
 - [x] T-5.1.1 Medir `%TEMP%` y `C:\Windows\Temp` (solo archivos de más de 24 h, sin seguir enlaces). (2 h) — 2026-11-29
 - [x] T-5.1.2 Borrar salteando los archivos en uso y devolver cuánto se liberó. Idempotente, con tests. (2 h) — 2026-11-29
 - [/] T-5.1.3 Medir y vaciar la papelera (`SHQueryRecycleBinW` / `SHEmptyRecycleBinW`). (1 h)
-- [x] T-5.1.4 Pantalla «Limpieza» con elección de zonas, total y resultado. (2 h) — 2026-11-29
+- [x] T-5.1.4 Pantalla «Limpieza» con elección de zonas, total y resultado. La papelera viene desmarcada (vaciarla no se puede deshacer). (2 h) — 2026-11-29
 - [ ] T-5.1.5 Probar en la VM con archivos bloqueados. (1 h)
 
 ## EP-6 · Distribución — RNF-01
 
 ### US-6.1 — Como usuario, quiero descargar e instalar la app fácilmente. (Must)
-- [/] T-6.1.1 Bundler NSIS: instalación por usuario (sin admin), idioma español. (2 h)
+- [x] T-6.1.1 Bundler NSIS: instalación por usuario (sin admin), idioma español. Solo `.exe` (se sacó el `.msi`). (2 h) — 2026-11-29
 - [ ] T-6.1.4 Ícono propio de la app (hoy tiene el de Tauri). (2 h)
 - [/] T-6.1.2 Workflow que crea un release en borrador al pushear un tag `vX.Y.Z`. (2 h) — escrito, falta probarlo.
 - [ ] T-6.1.3 Landing simple con botón de descarga (GitHub Pages). (2 h)
@@ -110,7 +111,7 @@ actualizado: 2026-11-29
 
 ## EP-7 · Experiencia de uso (Should) — RF-09, RF-10, RNF-06, RNF-08
 
-- [x] US-7.1 Pantalla Resumen con veredicto en una línea y hasta 3 sugerencias (con tests). (4 h) — 2026-11-29
+- [x] US-7.1 Pantalla Resumen con veredicto en una línea y hasta 3 sugerencias (con tests). «Cerrar» pide confirmación y nunca sugiere vaciar la papelera. (4 h) — 2026-11-29
 - [/] US-7.2 Deshacer: hecho en «Al prender la PC». Falta un historial de cambios. (4 h)
 - [x] US-7.3 Tema claro y oscuro que sigue al de Windows. (2 h) — 2026-11-29
 - [ ] US-7.4 Escribir `DESIGN.md` del mundo visual con `/impeccable document`. (1 h)
