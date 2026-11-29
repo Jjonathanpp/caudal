@@ -14,6 +14,8 @@ use std::{
 #[derive(Debug, Clone, PartialEq)]
 pub struct Proceso {
     pub pid: u32,
+    /// Proceso que lo abrió, si Windows lo informa.
+    pub padre: Option<u32>,
     /// Nombre del ejecutable, por ejemplo `chrome.exe`.
     pub exe: String,
     pub ruta: Option<PathBuf>,
@@ -23,11 +25,11 @@ pub struct Proceso {
     pub ram: u64,
 }
 
-/// Una app para mostrar: todos los procesos del mismo ejecutable juntos.
+/// Una app para mostrar: el programa y sus procesos ayudantes, juntos.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct App {
-    /// El ejecutable en minúsculas: identifica la app al cerrarla.
+    /// El ejecutable del programa, en minúsculas: identifica la app al cerrarla.
     pub id: String,
     pub nombre: String,
     pub exe: String,
@@ -42,26 +44,57 @@ pub struct App {
     pub pids: Vec<u32>,
 }
 
-/// Agrupa los procesos por ejecutable y los ordena de mayor a menor consumo de RAM.
+/// Agrupa los procesos en apps y las ordena de mayor a menor consumo de RAM.
 ///
+/// `propio` es el PID de esta app: ni ella ni sus procesos aparecen nunca.
 /// `descripcion` devuelve la descripción guardada en el `.exe` (lo que muestra
 /// el Administrador de tareas); se usa cuando el programa no está en el catálogo.
 pub fn agrupar(
     procesos: impl IntoIterator<Item = Proceso>,
+    propio: u32,
     mut descripcion: impl FnMut(&Path) -> Option<String>,
 ) -> Vec<App> {
-    let mut por_exe: HashMap<String, App> = HashMap::new();
-    for p in procesos {
-        let app =
-            por_exe.entry(p.exe.to_lowercase()).or_insert_with_key(|id| nueva_app(id, &p, &mut descripcion));
+    let arbol = Arbol { procesos: procesos.into_iter().map(|p| (p.pid, p)).collect() };
+    let mut por_app: HashMap<String, App> = HashMap::new();
+    for p in arbol.procesos.values().filter(|p| !arbol.desciende_de(p, propio)) {
+        let anfitrion = arbol.anfitrion(p);
+        let app = por_app
+            .entry(anfitrion.exe.to_lowercase())
+            .or_insert_with_key(|id| nueva_app(id, anfitrion, &mut descripcion));
         app.procesos += 1;
         app.cpu += p.cpu;
         app.ram += p.ram;
         app.pids.push(p.pid);
     }
-    let mut apps: Vec<App> = por_exe.into_values().collect();
+    let mut apps: Vec<App> = por_app.into_values().collect();
     apps.sort_by(|a, b| b.ram.cmp(&a.ram).then_with(|| a.nombre.cmp(&b.nombre)));
     apps
+}
+
+/// Hasta dónde se sube buscando padres. Corta ciclos y PIDs reutilizados.
+const PROFUNDIDAD_MAXIMA: usize = 32;
+
+/// Los procesos por PID, para seguir quién abrió a quién.
+struct Arbol {
+    procesos: HashMap<u32, Proceso>,
+}
+
+impl Arbol {
+    /// El proceso, su padre, el padre del padre…
+    fn ancestros<'a>(&'a self, p: &'a Proceso) -> impl Iterator<Item = &'a Proceso> {
+        std::iter::successors(Some(p), |q| q.padre.and_then(|pid| self.procesos.get(&pid)))
+            .take(PROFUNDIDAD_MAXIMA)
+    }
+
+    fn desciende_de(&self, p: &Proceso, pid: u32) -> bool {
+        self.ancestros(p).any(|q| q.pid == pid)
+    }
+
+    /// La app a la que pertenece: el primero de la cadena que no es un
+    /// componente compartido. Si no hay ninguno, el propio proceso.
+    fn anfitrion<'a>(&'a self, p: &'a Proceso) -> &'a Proceso {
+        self.ancestros(p).find(|q| !catalogo::es_compartido(&q.exe)).unwrap_or(p)
+    }
 }
 
 fn nueva_app(id: &str, p: &Proceso, descripcion: &mut impl FnMut(&Path) -> Option<String>) -> App {
@@ -101,8 +134,22 @@ pub fn verificar_que_se_puede_cerrar(app: &App) -> Resultado<()> {
 mod tests {
     use super::*;
 
+    /// Ningún proceso de los tests es la propia app.
+    const NINGUNO: u32 = u32::MAX;
+
     fn proceso(pid: u32, exe: &str, cpu: f32, ram: u64) -> Proceso {
-        Proceso { pid, exe: exe.into(), ruta: Some(PathBuf::from(format!("/apps/{exe}"))), cpu, ram }
+        Proceso {
+            pid,
+            padre: None,
+            exe: exe.into(),
+            ruta: Some(PathBuf::from(format!("/apps/{exe}"))),
+            cpu,
+            ram,
+        }
+    }
+
+    fn hijo(pid: u32, exe: &str, padre: u32, ram: u64) -> Proceso {
+        Proceso { padre: Some(padre), ..proceso(pid, exe, 0.0, ram) }
     }
 
     fn sin_descripcion(_: &Path) -> Option<String> {
@@ -117,6 +164,7 @@ mod tests {
                 proceso(2, "chrome.exe", 2.0, 300),
                 proceso(3, "Chrome.exe", 0.5, 100),
             ],
+            NINGUNO,
             sin_descripcion,
         );
 
@@ -140,6 +188,7 @@ mod tests {
                 proceso(2, "Discord.exe", 0.0, 900),
                 proceso(3, "vlc.exe", 0.0, 50),
             ],
+            NINGUNO,
             sin_descripcion,
         );
         let nombres: Vec<_> = apps.iter().map(|a| a.nombre.as_str()).collect();
@@ -148,27 +197,83 @@ mod tests {
 
     #[test]
     fn un_programa_desconocido_usa_la_descripcion_del_exe() {
-        let apps = agrupar([proceso(1, "xyz.exe", 0.0, 10)], |_| Some("Editor de fotos XYZ".into()));
+        let apps = agrupar([proceso(1, "xyz.exe", 0.0, 10)], NINGUNO, |_| Some("Editor de fotos XYZ".into()));
         assert_eq!(apps[0].nombre, "Editor de fotos XYZ");
         assert_eq!(apps[0].semaforo, Semaforo::Amarillo);
     }
 
     #[test]
     fn sin_descripcion_usa_el_nombre_del_archivo_sin_extension() {
-        let apps = agrupar([proceso(1, "mi-app.exe", 0.0, 10)], sin_descripcion);
+        let apps = agrupar([proceso(1, "mi-app.exe", 0.0, 10)], NINGUNO, sin_descripcion);
         assert_eq!(apps[0].nombre, "mi-app");
         assert_eq!(apps[0].id, "mi-app.exe");
     }
 
     #[test]
     fn no_deja_cerrar_una_app_roja() {
-        let apps = agrupar([proceso(1, "svchost.exe", 0.0, 10)], sin_descripcion);
+        let apps = agrupar([proceso(1, "svchost.exe", 0.0, 10)], NINGUNO, sin_descripcion);
         assert!(matches!(verificar_que_se_puede_cerrar(&apps[0]), Err(Error::Protegido(_))));
     }
 
     #[test]
     fn deja_cerrar_una_app_verde() {
-        let apps = agrupar([proceso(1, "Spotify.exe", 0.0, 10)], sin_descripcion);
+        let apps = agrupar([proceso(1, "Spotify.exe", 0.0, 10)], NINGUNO, sin_descripcion);
         assert!(verificar_que_se_puede_cerrar(&apps[0]).is_ok());
+    }
+
+    #[test]
+    fn los_procesos_web_de_una_app_se_suman_a_esa_app() {
+        let apps = agrupar(
+            [
+                proceso(10, "ms-teams.exe", 0.0, 300),
+                hijo(11, "msedgewebview2.exe", 10, 200),
+                hijo(12, "msedgewebview2.exe", 11, 100),
+            ],
+            NINGUNO,
+            sin_descripcion,
+        );
+
+        assert_eq!(apps.len(), 1);
+        assert_eq!(apps[0].nombre, "Microsoft Teams");
+        assert_eq!(apps[0].ram, 600);
+        let mut pids = apps[0].pids.clone();
+        pids.sort();
+        assert_eq!(pids, [10, 11, 12]);
+    }
+
+    #[test]
+    fn la_propia_app_y_sus_procesos_no_aparecen_nunca() {
+        let apps = agrupar(
+            [
+                proceso(100, "optimizador-pc.exe", 0.0, 50),
+                hijo(101, "msedgewebview2.exe", 100, 80),
+                hijo(102, "msedgewebview2.exe", 101, 40),
+                proceso(5, "chrome.exe", 0.0, 10),
+            ],
+            100,
+            sin_descripcion,
+        );
+
+        let ids: Vec<_> = apps.iter().map(|a| a.id.as_str()).collect();
+        assert_eq!(ids, ["chrome.exe"]);
+    }
+
+    #[test]
+    fn un_componente_web_sin_app_conocida_queda_aparte_y_no_se_puede_cerrar() {
+        let apps = agrupar([hijo(7, "msedgewebview2.exe", 999, 10)], NINGUNO, sin_descripcion);
+
+        assert_eq!(apps.len(), 1);
+        assert_eq!(apps[0].semaforo, Semaforo::Rojo);
+        assert!(verificar_que_se_puede_cerrar(&apps[0]).is_err());
+    }
+
+    #[test]
+    fn no_se_cuelga_si_los_padres_forman_un_ciclo() {
+        let apps = agrupar(
+            [hijo(1, "msedgewebview2.exe", 2, 10), hijo(2, "msedgewebview2.exe", 1, 10)],
+            NINGUNO,
+            sin_descripcion,
+        );
+        assert_eq!(apps.len(), 1);
     }
 }

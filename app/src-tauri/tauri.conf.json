@@ -27,7 +27,7 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": ["nsis"],
     "shortDescription": "Optimizador PC",
     "longDescription": "Te muestra qué está usando tu PC y te ayuda a sacar lo que sobra, sin riesgo.",
     "icon": [

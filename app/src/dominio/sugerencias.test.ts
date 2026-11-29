@@ -52,6 +52,17 @@ describe("sugerencias", () => {
     expect(s.titulo).toContain("Google Chrome");
   });
 
+  it("cerrar una app pide confirmación; desactivar y limpiar temporales no", () => {
+    const [cerrar, inicio, limpiar] = sugerencias({
+      apps: [app({ nombre: "Google Chrome" })],
+      arranque: [programa({})],
+      zonas: [zona("temp-usuario", LIMPIEZA_MINIMA)],
+    });
+    expect(cerrar.confirmacion).toContain("Google Chrome");
+    expect(inicio.confirmacion).toBeNull();
+    expect(limpiar.confirmacion).toBeNull();
+  });
+
   it("no sugiere cerrar apps amarillas o rojas, ni las que usan poco", () => {
     const apps = [
       app({ semaforo: "rojo", ram: 9 * RAM_MINIMA }),
@@ -72,21 +83,28 @@ describe("sugerencias", () => {
     expect(s.accion).toEqual({ tipo: "desactivarInicio", id: "ru|Discord" });
   });
 
-  it("sugiere limpiar todas las zonas con algo cuando juntas superan el mínimo", () => {
-    const zonas = [zona("temp-usuario", LIMPIEZA_MINIMA), zona("papelera", 10), zona("temp-windows", 0)];
+  it("sugiere limpiar los temporales con algo cuando juntos superan el mínimo", () => {
+    const zonas = [zona("temp-usuario", LIMPIEZA_MINIMA / 2), zona("temp-windows", LIMPIEZA_MINIMA / 2), zona("otra", 0)];
     const [s] = sugerencias({ ...sinNada, zonas });
-    expect(s.accion).toEqual({ tipo: "limpiar", ids: ["temp-usuario", "papelera"] });
+    expect(s.accion).toEqual({ tipo: "limpiar", ids: ["temp-usuario", "temp-windows"] });
+  });
+
+  it("nunca sugiere vaciar la papelera: lo que hay ahí puede querer recuperarse", () => {
+    const zonas = [zona("papelera", 50 * LIMPIEZA_MINIMA), zona("temp-usuario", LIMPIEZA_MINIMA)];
+    const [s] = sugerencias({ ...sinNada, zonas });
+    expect(s.accion).toEqual({ tipo: "limpiar", ids: ["temp-usuario"] });
+    expect(sugerencias({ ...sinNada, zonas: [zona("papelera", 50 * LIMPIEZA_MINIMA)] })).toEqual([]);
   });
 
   it("no sugiere limpiar si hay poco", () => {
-    expect(sugerencias({ ...sinNada, zonas: [zona("papelera", LIMPIEZA_MINIMA - 1)] })).toEqual([]);
+    expect(sugerencias({ ...sinNada, zonas: [zona("temp-usuario", LIMPIEZA_MINIMA - 1)] })).toEqual([]);
   });
 
   it("con todo para hacer, da las tres en orden: cerrar, inicio, limpiar", () => {
     const tipos = sugerencias({
       apps: [app({})],
       arranque: [programa({})],
-      zonas: [zona("papelera", LIMPIEZA_MINIMA)],
+      zonas: [zona("temp-usuario", LIMPIEZA_MINIMA)],
     }).map((s) => s.accion.tipo);
     expect(tipos).toEqual(["cerrarApp", "desactivarInicio", "limpiar"]);
   });

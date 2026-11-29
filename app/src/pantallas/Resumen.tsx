@@ -23,11 +23,18 @@ export function Resumen({ actual, historial, irA }: Props) {
   const zonas = useCarga(api.zonasLimpieza);
   const [mensaje, setMensaje] = useState<{ tono: "exito" | "error"; texto: string } | null>(null);
   const [haciendo, setHaciendo] = useState<Sugerencia | null>(null);
+  const [confirmando, setConfirmando] = useState<Sugerencia | null>(null);
 
   const listas = apps.datos && arranque.datos && zonas.datos;
   const propuestas = listas ? sugerencias({ apps: apps.datos!, arranque: arranque.datos!, zonas: zonas.datos! }) : [];
 
+  function pedir(s: Sugerencia) {
+    if (s.confirmacion === null) void hacer(s);
+    else setConfirmando(s);
+  }
+
   async function hacer(s: Sugerencia) {
+    setConfirmando(null);
     setHaciendo(s);
     try {
       const a = s.accion;
@@ -93,9 +100,26 @@ export function Resumen({ actual, historial, irA }: Props) {
                 nombre={s.titulo}
                 detalle={s.detalle}
                 control={
-                  <Boton variante="accion" disabled={haciendo !== null} onClick={() => void hacer(s)}>
+                  <Boton variante="accion" disabled={haciendo !== null || confirmando === s} onClick={() => pedir(s)}>
                     {haciendo === s ? "Un momento…" : s.etiqueta}
                   </Boton>
+                }
+                debajo={
+                  confirmando === s && (
+                    <Aviso
+                      tono="info"
+                      accion={
+                        <div className="flex gap-2">
+                          <Boton onClick={() => setConfirmando(null)}>Cancelar</Boton>
+                          <Boton variante="accion" onClick={() => void hacer(s)}>
+                            Sí, cerrar
+                          </Boton>
+                        </div>
+                      }
+                    >
+                      {s.confirmacion}
+                    </Aviso>
+                  )
                 }
               />
             ))}
