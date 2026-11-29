@@ -72,3 +72,20 @@ Instalé el `setup.exe` del CI en una PC con Windows. En «Apps abiertas» orden
 - La papelera nunca se sugiere y viene desmarcada en Limpieza: vaciarla no se puede deshacer.
 - El valor «(Predeterminado)» de las claves `Run` ya no aparece como programa.
 - Se sacó el `.msi`: solo queda el `setup.exe` en español.
+
+## Tercera parte: ajustes de Windows, modo administrador y procesos protegidos
+
+Pedido: más funciones (administrador bien explicado, IA, Copilot, datos que salen de la PC, procesos de fondo, bajar la RAM). Investigué con WebSearch y la página oficial de Microsoft, y lo resumí en [[04 - Investigación Windows 11]]. Elegí: administrador a pedido, las cuatro tandas y DiagTrack como avanzado.
+
+**Qué se hizo**
+- `nucleo/src/ajustes.rs` + `ajustes.json`: 12 ajustes como datos. Lógica pura con TDD (estado, plan de aplicar y deshacer, respaldo, catálogo coherente): 10 tests, de los cuales vi 5 en rojo antes de implementar.
+- Respaldo en `respaldo-ajustes.json`: se guarda antes de escribir, deshacer restaura o borra, y aplicar es idempotente.
+- `win/real.rs`: leer y escribir DWORD del registro; Copilot con PowerShell (nombre de paquete validado) y la Tienda para reinstalar.
+- Test en el CI contra el registro real: aplicar y deshacer «Recall» (HKCU) deja el valor como estaba.
+- «¿Por qué no?» en los procesos rojos, con un texto concreto para 19 procesos (`siSeCierra`, con test).
+- Pantalla «Ajustes» agrupada por categoría, con «Aplicar lo recomendado» (solo lo verde de registro), confirmación para desinstalar y aviso de modo administrador. Botón de modo administrador también en la barra lateral y en «Al prender la PC». Lógica de la pantalla con TDD (3 tests).
+- **Mito descartado:** no hay botón de «liberar RAM» (D-16).
+
+**Cómo lo comprobé:** 49 tests de Rust y 23 de TS; clippy sin warnings en Linux y para Windows; capturas claro/oscuro y 860 px; detector de impeccable sin hallazgos.
+
+**Falta (yo, en la PC con Windows 11):** probar cada ajuste y anotar qué cambia de verdad (T-9.1.8), sobre todo los números de «sugerencias», que varían entre versiones. Medir antes y después (T-9.1.7).
