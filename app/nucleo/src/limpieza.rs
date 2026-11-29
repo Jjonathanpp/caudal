@@ -237,6 +237,19 @@ mod tests {
         assert_eq!(m, Medicion::default());
     }
 
+    #[cfg(windows)]
+    #[test]
+    fn en_windows_encuentra_las_carpetas_temporales() {
+        let ids: Vec<_> = zonas(SystemTime::now()).iter().map(|z| z.id).collect();
+        assert!(ids.contains(&"temp-usuario") && ids.contains(&"temp-windows"), "{ids:?}");
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn fuera_de_windows_no_hay_nada_para_limpiar() {
+        assert!(zonas(SystemTime::now()).is_empty());
+    }
+
     #[cfg(unix)]
     #[test]
     fn no_sigue_enlaces_hacia_afuera() {

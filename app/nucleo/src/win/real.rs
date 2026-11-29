@@ -133,6 +133,8 @@ fn entradas(raiz: &RegKey, fuente: &Fuente) -> Vec<(String, String)> {
                 clave
                     .enum_values()
                     .flatten()
+                    // El valor «(Predeterminado)» no tiene nombre: no es un programa.
+                    .filter(|(nombre, _)| !nombre.is_empty())
                     .filter_map(|(nombre, _)| clave.get_value::<String, _>(&nombre).ok().map(|c| (nombre, c)))
                     .collect()
             })
@@ -220,4 +222,60 @@ pub fn reiniciar_como_admin() -> Resultado<()> {
         return Err(Error::RequiereAdmin);
     }
     Ok(())
+}
+
+/// Estos tests corren solo en Windows (en el CI): prueban contra el sistema de verdad.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::arranque;
+    use winreg::enums::KEY_SET_VALUE;
+
+    const PRUEBA: &str = "OptimizadorPC-Prueba";
+
+    /// Borra la entrada de prueba al terminar, aunque el test falle.
+    struct BorrarAlTerminar;
+
+    impl Drop for BorrarAlTerminar {
+        fn drop(&mut self) {
+            let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+            for clave in [RUN.to_string(), format!(r"{APROBADO}\Run")] {
+                if let Ok(k) = hkcu.open_subkey_with_flags(clave, KEY_SET_VALUE) {
+                    let _ = k.delete_value(PRUEBA);
+                }
+            }
+        }
+    }
+
+    fn programa_de_prueba() -> Option<ProgramaInicio> {
+        let id = arranque::id(Origen::RegistroUsuario, PRUEBA);
+        listar_arranque().unwrap().into_iter().find(|p| p.id == id)
+    }
+
+    #[test]
+    fn desactivar_y_reactivar_un_programa_de_inicio_en_el_registro_real() {
+        let _borrar = BorrarAlTerminar;
+        let (run, _) = RegKey::predef(HKEY_CURRENT_USER).create_subkey(RUN).unwrap();
+        run.set_value(PRUEBA, &r#""C:\Windows\System32\cmd.exe" /c exit"#.to_string()).unwrap();
+        assert!(programa_de_prueba().unwrap().habilitado);
+
+        cambiar_arranque(Origen::RegistroUsuario, PRUEBA, false).unwrap();
+        assert!(!programa_de_prueba().unwrap().habilitado);
+        assert!(run.get_value::<String, _>(PRUEBA).is_ok(), "desactivar no tiene que borrar la entrada");
+
+        cambiar_arranque(Origen::RegistroUsuario, PRUEBA, true).unwrap();
+        assert!(programa_de_prueba().unwrap().habilitado);
+    }
+
+    #[test]
+    fn no_cambia_un_programa_que_no_existe() {
+        let r = cambiar_arranque(Origen::RegistroUsuario, "OptimizadorPC-NoExiste", false);
+        assert!(matches!(r, Err(Error::NoEncontrado(_))));
+    }
+
+    #[test]
+    fn lee_la_descripcion_de_un_exe_de_windows() {
+        let cmd = PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join(r"System32\cmd.exe");
+        assert!(descripcion_del_exe(&cmd).is_some_and(|d| !d.is_empty()));
+    }
 }
