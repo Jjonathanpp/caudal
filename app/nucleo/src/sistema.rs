@@ -100,9 +100,10 @@ impl Sistema {
             .processes()
             .values()
             // En Linux los hilos aparecen como procesos: se descartan.
-            .filter(|p| p.thread_kind().is_none() && p.pid().as_u32() != propio)
+            .filter(|p| p.thread_kind().is_none())
             .map(|p| Proceso {
                 pid: p.pid().as_u32(),
+                padre: p.parent().map(Pid::as_u32),
                 exe: p.name().to_string_lossy().into_owned(),
                 ruta: p.exe().map(Path::to_path_buf),
                 cpu: p.cpu_usage() / nucleos,
@@ -110,7 +111,7 @@ impl Sistema {
             })
             .collect();
         let cache = &mut self.descripciones;
-        procesos::agrupar(leidos, |ruta| {
+        procesos::agrupar(leidos, propio, |ruta| {
             cache.entry(ruta.to_path_buf()).or_insert_with(|| win::descripcion_del_exe(ruta)).clone()
         })
     }
@@ -160,6 +161,20 @@ mod tests {
     #[test]
     fn sin_discos_no_hay_dato() {
         assert_eq!(disco_principal(&[]), None);
+    }
+
+    #[test]
+    fn un_proceso_abierto_por_la_propia_app_no_aparece_en_la_lista() {
+        let (programa, args): (&str, &[&str]) =
+            if cfg!(windows) { ("ping", &["-n", "20", "127.0.0.1"]) } else { ("sleep", &["20"]) };
+        let mut hijo = std::process::Command::new(programa).args(args).spawn().unwrap();
+        let pid = hijo.id();
+
+        let apps = Sistema::nuevo().unwrap().apps();
+        let _ = hijo.kill();
+        let _ = hijo.wait();
+
+        assert!(apps.iter().all(|a| !a.pids.contains(&pid)), "el proceso {pid} es de la propia app");
     }
 
     #[test]

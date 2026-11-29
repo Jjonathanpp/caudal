@@ -22,6 +22,10 @@ struct Entrada {
     categoria: String,
     explicacion: String,
     semaforo: Semaforo,
+    /// Componente que otras apps abren como ayudante (por ejemplo WebView2):
+    /// su consumo se suma a la app que lo abrió.
+    #[serde(default)]
+    compartido: bool,
 }
 
 static CATALOGO: LazyLock<HashMap<String, Entrada>> = LazyLock::new(|| {
@@ -29,6 +33,11 @@ static CATALOGO: LazyLock<HashMap<String, Entrada>> = LazyLock::new(|| {
         serde_json::from_str(include_str!("catalogo.json")).expect("catalogo.json inválido");
     lista.into_iter().map(|e| (e.exe.to_lowercase(), e)).collect()
 });
+
+/// ¿Es un componente que trabaja para otra app, como `msedgewebview2.exe`?
+pub fn es_compartido(exe: &str) -> bool {
+    CATALOGO.get(&exe.to_lowercase()).is_some_and(|e| e.compartido)
+}
 
 /// Resultado de clasificar un ejecutable.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -103,6 +112,14 @@ mod tests {
         for exe in ["svchost.exe", "csrss.exe", "lsass.exe", "winlogon.exe", "explorer.exe", "MsMpEng.exe"] {
             assert_eq!(clasificar(exe, None).semaforo, Semaforo::Rojo, "{exe}");
         }
+    }
+
+    #[test]
+    fn los_componentes_web_y_de_consola_son_compartidos() {
+        assert!(es_compartido("msedgewebview2.exe"));
+        assert!(es_compartido("Conhost.exe"));
+        assert!(!es_compartido("chrome.exe"));
+        assert!(!es_compartido("desconocido.exe"));
     }
 
     #[test]
