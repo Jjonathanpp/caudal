@@ -26,6 +26,8 @@ struct Entrada {
     /// su consumo se suma a la app que lo abrió.
     #[serde(default)]
     compartido: bool,
+    #[serde(default, rename = "siSeCierra")]
+    si_se_cierra: Option<String>,
 }
 
 static CATALOGO: LazyLock<HashMap<String, Entrada>> = LazyLock::new(|| {
@@ -44,6 +46,8 @@ pub fn es_compartido(exe: &str) -> bool {
 pub struct Clasificacion {
     /// Nombre amigable si el ejecutable está en el catálogo.
     pub nombre: Option<String>,
+    /// Qué dejaría de andar si se cerrara (solo procesos protegidos).
+    pub si_se_cierra: Option<String>,
     pub categoria: String,
     pub explicacion: String,
     pub semaforo: Semaforo,
@@ -60,6 +64,7 @@ pub fn clasificar(exe: &str, ruta: Option<&Path>) -> Clasificacion {
     if let Some(e) = CATALOGO.get(&exe.to_lowercase()) {
         return Clasificacion {
             nombre: Some(e.nombre.clone()),
+            si_se_cierra: e.si_se_cierra.clone(),
             categoria: e.categoria.clone(),
             explicacion: e.explicacion.clone(),
             semaforo: e.semaforo,
@@ -72,6 +77,7 @@ pub fn clasificar(exe: &str, ruta: Option<&Path>) -> Clasificacion {
     if del_sistema {
         Clasificacion {
             nombre: None,
+            si_se_cierra: None,
             categoria: "sistema".into(),
             explicacion: "Parte de Windows o de otro usuario de la PC. Mejor no tocarlo.".into(),
             semaforo: Semaforo::Rojo,
@@ -79,6 +85,7 @@ pub fn clasificar(exe: &str, ruta: Option<&Path>) -> Clasificacion {
     } else {
         Clasificacion {
             nombre: None,
+            si_se_cierra: None,
             categoria: "otro".into(),
             explicacion: "No está en nuestra lista. Si no sabés qué es, buscá su nombre antes de cerrarlo."
                 .into(),
@@ -112,6 +119,14 @@ mod tests {
         for exe in ["svchost.exe", "csrss.exe", "lsass.exe", "winlogon.exe", "explorer.exe", "MsMpEng.exe"] {
             assert_eq!(clasificar(exe, None).semaforo, Semaforo::Rojo, "{exe}");
         }
+    }
+
+    #[test]
+    fn los_protegidos_importantes_explican_que_pasa_si_se_cierran() {
+        for exe in ["csrss.exe", "explorer.exe", "svchost.exe", "MsMpEng.exe", "msedgewebview2.exe"] {
+            assert!(clasificar(exe, None).si_se_cierra.is_some_and(|t| !t.is_empty()), "{exe}");
+        }
+        assert_eq!(clasificar("chrome.exe", None).si_se_cierra, None);
     }
 
     #[test]

@@ -36,6 +36,8 @@ pub struct App {
     pub ruta: Option<String>,
     pub categoria: String,
     pub explicacion: String,
+    /// Qué dejaría de andar si se cerrara (solo procesos protegidos).
+    pub si_se_cierra: Option<String>,
     pub semaforo: Semaforo,
     pub procesos: u32,
     pub cpu: f32,
@@ -110,6 +112,7 @@ fn nueva_app(id: &str, p: &Proceso, descripcion: &mut impl FnMut(&Path) -> Optio
         ruta: p.ruta.as_ref().map(|r| r.display().to_string()),
         categoria: c.categoria,
         explicacion: c.explicacion,
+        si_se_cierra: c.si_se_cierra,
         semaforo: c.semaforo,
         procesos: 0,
         cpu: 0.0,
