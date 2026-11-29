@@ -1,0 +1,42 @@
+name: Release
+
+# Al pushear un tag vX.Y.Z se compila el instalador y se crea un release en
+# borrador. Se publica a mano después de probarlo en la VM.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  publicar:
+    name: Instalador para Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app
+      - run: npm ci
+        working-directory: app
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: app
+          tagName: ${{ github.ref_name }}
+          releaseName: Optimizador PC ${{ github.ref_name }}
+          releaseBody: |
+            Descargá el instalador `.exe` y abrilo.
+
+            Windows puede mostrar «Windows protegió su PC» porque el instalador todavía no está firmado:
+            tocá «Más información» y después «Ejecutar de todas formas».
+          releaseDraft: true
+          prerelease: false
