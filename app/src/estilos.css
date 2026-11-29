@@ -1,0 +1,151 @@
+@import "tailwindcss";
+
+/* Mundo «Detalle de consumo»: papel frío de boleta, banda petróleo,
+   tinta azul grisácea y un solo color saturado (cobalto) para lo que se toca.
+   Verde, ámbar y rojo existen solo como estado del semáforo. */
+
+:root {
+  --papel: oklch(97.4% 0.006 230);
+  --superficie: oklch(99.3% 0.003 230);
+  --tinta: oklch(26% 0.03 240);
+  --tinta-2: oklch(45% 0.025 240);
+  --filete: oklch(87% 0.012 235);
+  --puntos: oklch(70% 0.018 235);
+
+  --banda: oklch(33% 0.065 215);
+  --banda-activa: oklch(41% 0.075 213);
+  --banda-tinta: oklch(96% 0.015 210);
+  --banda-tinta-2: oklch(80% 0.035 210);
+
+  --accion: oklch(50% 0.19 262);
+  --accion-hover: oklch(45% 0.19 262);
+  --accion-tinta: oklch(99% 0.005 262);
+  --foco: oklch(55% 0.2 262);
+
+  --verde: oklch(46% 0.12 150);
+  --verde-suave: oklch(94% 0.04 150);
+  --ambar: oklch(48% 0.11 65);
+  --ambar-suave: oklch(95% 0.05 85);
+  --rojo: oklch(48% 0.16 25);
+  --rojo-suave: oklch(95% 0.03 25);
+
+  --barra: oklch(83% 0.03 215);
+  --barra-actual: var(--banda);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --papel: oklch(19.5% 0.015 235);
+    --superficie: oklch(23% 0.017 235);
+    --tinta: oklch(93% 0.01 230);
+    --tinta-2: oklch(75% 0.015 230);
+    --filete: oklch(33% 0.02 235);
+    --puntos: oklch(48% 0.02 235);
+
+    --banda: oklch(26% 0.045 215);
+    --banda-activa: oklch(33% 0.06 213);
+    --banda-tinta: oklch(95% 0.015 210);
+    --banda-tinta-2: oklch(76% 0.03 210);
+
+    --accion: oklch(70% 0.15 258);
+    --accion-hover: oklch(76% 0.13 258);
+    --accion-tinta: oklch(18% 0.03 260);
+    --foco: oklch(74% 0.15 258);
+
+    --verde: oklch(78% 0.14 150);
+    --verde-suave: oklch(29% 0.05 150);
+    --ambar: oklch(82% 0.13 80);
+    --ambar-suave: oklch(31% 0.05 80);
+    --rojo: oklch(75% 0.14 25);
+    --rojo-suave: oklch(30% 0.06 25);
+
+    --barra: oklch(38% 0.035 215);
+    --barra-actual: oklch(80% 0.08 205);
+  }
+}
+
+@theme inline {
+  --color-papel: var(--papel);
+  --color-superficie: var(--superficie);
+  --color-tinta: var(--tinta);
+  --color-tinta-2: var(--tinta-2);
+  --color-filete: var(--filete);
+  --color-puntos: var(--puntos);
+  --color-banda: var(--banda);
+  --color-banda-activa: var(--banda-activa);
+  --color-banda-tinta: var(--banda-tinta);
+  --color-banda-tinta-2: var(--banda-tinta-2);
+  --color-accion: var(--accion);
+  --color-accion-hover: var(--accion-hover);
+  --color-accion-tinta: var(--accion-tinta);
+  --color-verde: var(--verde);
+  --color-verde-suave: var(--verde-suave);
+  --color-ambar: var(--ambar);
+  --color-ambar-suave: var(--ambar-suave);
+  --color-rojo: var(--rojo);
+  --color-rojo-suave: var(--rojo-suave);
+  --color-barra: var(--barra);
+  --color-barra-actual: var(--barra-actual);
+
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif;
+
+  /* Pocas medidas: la jerarquía la hace el peso. */
+  --text-chico: 0.8125rem;
+  --text-chico--line-height: 1.35;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.45;
+  --text-titulo: 1.375rem;
+  --text-titulo--line-height: 1.2;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--papel);
+  color: var(--tinta);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  caret-color: var(--accion);
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: color-mix(in oklch, var(--accion) 28%, transparent);
+  color: var(--tinta);
+}
+
+:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--puntos) transparent;
+}
+
+/* La guía punteada de la boleta, entre el concepto y la cifra. */
+.guia {
+  flex: 1;
+  min-width: 1rem;
+  margin: 0 0.5rem;
+  border-bottom: 2px dotted var(--puntos);
+  transform: translateY(-0.3em);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

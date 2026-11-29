@@ -1,0 +1,55 @@
+# 2026-11-29 · Arranque del código (MVP completo, sin probar en Windows)
+
+Pedido: «Arrancá, hacé todo lo que puedas». Durante la sesión sumé: usar skills (buscar e instalar con find-skills), el repo `Jjonathanpp/rust-optimazer` con Actions, y **ub-mode** de Uncle Bob como forma de trabajo (Clean Code + SOLID).
+
+## Qué se hizo y por qué
+
+| # | Acción | Por qué |
+|---|---|---|
+| 1 | Instalé Rust 1.100.1 con rustup (sin sudo) y el target `x86_64-pc-windows-gnu`. | T-1.1.1. El target permite chequear el código de Windows desde Linux. |
+| 2 | Instalé la skill `tauri-v2` (8,7 mil instalaciones), después de leerla. | No había skill de Tauri. Es solo documentación, sin scripts. |
+| 3 | Instalé la skill `ub-mode` en `~/.claude/skills/ub-mode`. | Pedido mío: Clean Code y SOLID como base. |
+| 4 | **No** se pudieron instalar `crapper`, `dryer` y `mutator`: el sistema de permisos bloqueó el `pipx install`. | Quedó como T-1.3.1 para hacerlo yo (comando abajo). |
+| 5 | Scaffold con `create-tauri-app` (React + TS) y workspace de Cargo: `nucleo` + `src-tauri`. | D-08: la lógica se testea sin ventana. |
+| 6 | Núcleo en Rust con TDD: catálogo (~80 procesos), semáforo, agrupar procesos, arranque (StartupApproved), limpieza, monitor y errores con código. 30 tests. | EP-2 a EP-5. |
+| 7 | `win/real.rs` (registro, WM_CLOSE, versión del `.exe`, papelera, UAC) y `win/simulado.rs` para Linux. | Un solo borde con Windows (D-08). |
+| 8 | Capa de Tauri: 9 comandos y el monitor cada 2 s que se pausa minimizado. | RNF-02. |
+| 9 | Interfaz con la skill impeccable: armé `PRODUCT.md` con mis respuestas y elegí la dirección «Detalle de consumo» entre cuatro. | D-12. |
+| 10 | Frontend: dominio puro con TDD (formato, sugerencias, errores; 16 tests), 4 pantallas, tema claro y oscuro, datos de ejemplo en el navegador. | EP-3 a EP-7. |
+| 11 | Verifiqué con capturas (Chrome headless) en 1100×720 y 860×560, claro y oscuro. Corregí una doble línea bajo el título, «238,0 GB» → «238 GB» y renglones cortados en ventana chica. El detector de impeccable no encontró problemas. | Ver antes de dar por terminado. |
+| 12 | CI (frontend; núcleo en Ubuntu y Windows; app + instalador en Windows), release por tag y Dependabot. | T-1.2.2, T-6.1.2. |
+| 13 | Notas: backlog con estado real y tareas nuevas (US-1.3, T-1.1.4, T-6.1.4, US-7.4, T-3.1.4), decisiones D-08 a D-13, README. | Organización. |
+
+## Cómo lo comprobé
+
+- `cargo test -p nucleo` → 30 tests en verde.
+- `cargo clippy -D warnings` sin warnings en Linux **y** para Windows (`--target x86_64-pc-windows-gnu`), también la capa de Tauri (con un `windres` falso solo para el chequeo, porque mingw necesita sudo).
+- `cargo fmt --check` OK.
+- `npm test` → 16 tests en verde. `tsc` y `vite build` OK (JS ~80 KB comprimido).
+- Capturas de las 4 pantallas.
+
+## Lo que NO está probado
+
+- **Nada se probó todavía en Windows de verdad.** Compila para Windows, pero el registro, WM_CLOSE, la papelera y UAC se prueban en la VM (US-1.2, T-3.3.2, T-4.2.3, T-5.1.5).
+- La ventana de Tauri no la abrí en Linux: faltan las librerías de webkit (necesita `sudo`, T-1.1.4).
+- El CI no corrió todavía: corre cuando se abre el PR.
+
+## Desvíos de ub-mode (honestidad)
+
+- En `catalogo`, `arranque` y `errores.ts` escribí los tests junto con el código, no antes. En `limpieza`, `procesos`, `disco_principal`, el error con código, `formato` y `sugerencias` sí vi primero el test en rojo.
+- No corrí crapper, dryer ni mutator (punto 4).
+- `DESIGN.md` y el revisor final de impeccable quedaron pendientes (US-7.4) para no gastar tokens en subagentes.
+
+## Para hacer yo
+
+```bash
+# Herramientas de calidad de ub-mode (T-1.3.1)
+for r in crapper dryer mutator; do pipx install "git+https://github.com/unclebob/$r.git"; done
+
+# Dependencias de Tauri en Linux (T-1.1.4)
+sudo apt install libwebkit2gtk-4.1-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev
+cd ~/optimizador-pc/app && npm run tauri dev
+```
+
+- Abrir el PR de la rama `feature/mvp-base` hacia `main` y mirar que el CI pase.
+- Elegir licencia y nombre definitivo.

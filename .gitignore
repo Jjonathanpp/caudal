@@ -1,0 +1,11 @@
+# Dependencias y compilados
+node_modules/
+app/dist/
+app/target/
+
+# Obsidian: estado de la ventana de cada uno
+notas/.obsidian/workspace*.json
+
+# Impeccable: configuración local
+.impeccable/*.local.json
+app/.impeccable/*.local.json

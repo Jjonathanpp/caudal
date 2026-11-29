@@ -1,0 +1,19 @@
+[package]
+name = "optimizador-pc"
+version = "0.1.0"
+description = "Te muestra qué está usando tu PC y te ayuda a sacar lo que sobra, sin riesgo."
+authors = ["Jonathan Perez"]
+edition = "2024"
+
+[lib]
+# El sufijo `_lib` evita un choque de nombres con el binario en Windows
+# (https://github.com/rust-lang/cargo/issues/8519).
+name = "optimizador_pc_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+nucleo = { path = "../nucleo" }
+tauri = { version = "2", features = [] }
