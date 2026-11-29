@@ -1,0 +1,223 @@
+//! Implementación para Windows. Cada función es un adaptador fino: lee o
+//! escribe en el sistema y deja las decisiones a la parte pura del núcleo.
+
+use crate::{
+    Error, Resultado,
+    arranque::{Origen, ProgramaInicio, esta_habilitado, valor_aprobado},
+    limpieza::Medicion,
+};
+use std::{fs, io, path::Path, path::PathBuf, time::SystemTime};
+use windows::{
+    Win32::{
+        Foundation::{HWND, LPARAM, WPARAM},
+        Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW},
+        UI::{
+            Shell::{
+                IsUserAnAdmin, SHERB_NOCONFIRMATION, SHERB_NOPROGRESSUI, SHERB_NOSOUND, SHEmptyRecycleBinW,
+                SHQUERYRBINFO, SHQueryRecycleBinW, ShellExecuteW,
+            },
+            WindowsAndMessaging::{
+                EnumWindows, GetWindowThreadProcessId, IsWindowVisible, PostMessageW, SW_SHOWNORMAL, WM_CLOSE,
+            },
+        },
+    },
+    core::{BOOL, HSTRING, PCWSTR, w},
+};
+use winreg::{
+    RegKey, RegValue,
+    enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RegType::REG_BINARY},
+};
+
+// ---------------------------------------------------------------- procesos
+
+/// La descripción guardada en el `.exe` («Google Chrome», «Spotify»...).
+pub fn descripcion_del_exe(ruta: &Path) -> Option<String> {
+    let ruta = HSTRING::from(ruta);
+    // SAFETY: el búfer tiene el tamaño que pide Windows y vive mientras se leen los punteros.
+    unsafe {
+        let tam = GetFileVersionInfoSizeW(&ruta, None);
+        if tam == 0 {
+            return None;
+        }
+        let mut info = vec![0u8; tam as usize];
+        GetFileVersionInfoW(&ruta, None, tam, info.as_mut_ptr().cast()).ok()?;
+        let (idioma, pagina) = traduccion(&info).unwrap_or((0x0409, 0x04B0));
+        let consulta = format!(r"\StringFileInfo\{idioma:04x}{pagina:04x}\FileDescription");
+        let (ptr, largo) = consultar(&info, &consulta)?;
+        let texto = std::slice::from_raw_parts(ptr.cast::<u16>(), largo as usize);
+        let texto = String::from_utf16_lossy(texto).trim_end_matches('\0').trim().to_string();
+        (!texto.is_empty()).then_some(texto)
+    }
+}
+
+unsafe fn traduccion(info: &[u8]) -> Option<(u16, u16)> {
+    let (ptr, largo) = unsafe { consultar(info, r"\VarFileInfo\Translation") }?;
+    (largo >= 4).then(|| {
+        let par = unsafe { std::slice::from_raw_parts(ptr.cast::<u16>(), 2) };
+        (par[0], par[1])
+    })
+}
+
+unsafe fn consultar(info: &[u8], consulta: &str) -> Option<(*mut core::ffi::c_void, u32)> {
+    let mut ptr = std::ptr::null_mut();
+    let mut largo = 0u32;
+    let ok = unsafe { VerQueryValueW(info.as_ptr().cast(), &HSTRING::from(consulta), &mut ptr, &mut largo) };
+    (ok.as_bool() && largo > 0).then_some((ptr, largo))
+}
+
+/// Le pide a cada ventana visible de esos procesos que se cierre (como tocar
+/// la X). Devuelve `false` si no tenían ventanas.
+pub fn pedir_cierre(pids: &[u32]) -> bool {
+    struct Busqueda<'a> {
+        pids: &'a [u32],
+        ventanas: Vec<HWND>,
+    }
+
+    unsafe extern "system" fn visitar(ventana: HWND, datos: LPARAM) -> BOOL {
+        // SAFETY: `datos` apunta a la `Busqueda` que vive durante todo `EnumWindows`.
+        let busqueda = unsafe { &mut *(datos.0 as *mut Busqueda) };
+        let mut pid = 0u32;
+        unsafe { GetWindowThreadProcessId(ventana, Some(&mut pid)) };
+        if busqueda.pids.contains(&pid) && unsafe { IsWindowVisible(ventana) }.as_bool() {
+            busqueda.ventanas.push(ventana);
+        }
+        true.into()
+    }
+
+    let mut busqueda = Busqueda { pids, ventanas: Vec::new() };
+    // SAFETY: el puntero a `busqueda` es válido hasta que vuelve `EnumWindows`.
+    let _ = unsafe { EnumWindows(Some(visitar), LPARAM(&mut busqueda as *mut Busqueda as isize)) };
+    for ventana in &busqueda.ventanas {
+        let _ = unsafe { PostMessageW(Some(*ventana), WM_CLOSE, WPARAM(0), LPARAM(0)) };
+    }
+    !busqueda.ventanas.is_empty()
+}
+
+// ---------------------------------------------------------------- arranque
+
+const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
+const RUN32: &str = r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run";
+const APROBADO: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved";
+
+enum Fuente {
+    Registro(&'static str),
+    Carpeta(PathBuf),
+}
+
+/// Dónde se lee cada origen y dónde guarda Windows si está habilitado.
+fn ubicacion(origen: Origen) -> (RegKey, Fuente, &'static str) {
+    let hkcu = RegKey::predef(HKEY_CURRENT_USER);
+    let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
+    let carpeta = |var: &str, resto: &str| {
+        Fuente::Carpeta(PathBuf::from(std::env::var_os(var).unwrap_or_default()).join(resto))
+    };
+    match origen {
+        Origen::RegistroUsuario => (hkcu, Fuente::Registro(RUN), "Run"),
+        Origen::RegistroEquipo => (hklm, Fuente::Registro(RUN), "Run"),
+        Origen::RegistroEquipo32 => (hklm, Fuente::Registro(RUN32), "Run32"),
+        Origen::CarpetaUsuario => {
+            (hkcu, carpeta("APPDATA", r"Microsoft\Windows\Start Menu\Programs\Startup"), "StartupFolder")
+        }
+        Origen::CarpetaEquipo => {
+            (hklm, carpeta("ProgramData", r"Microsoft\Windows\Start Menu\Programs\StartUp"), "StartupFolder")
+        }
+    }
+}
+
+/// `(nombre del valor o archivo, comando)` de un origen.
+fn entradas(raiz: &RegKey, fuente: &Fuente) -> Vec<(String, String)> {
+    match fuente {
+        Fuente::Registro(ruta) => raiz
+            .open_subkey(ruta)
+            .map(|clave| {
+                clave
+                    .enum_values()
+                    .flatten()
+                    .filter_map(|(nombre, _)| clave.get_value::<String, _>(&nombre).ok().map(|c| (nombre, c)))
+                    .collect()
+            })
+            .unwrap_or_default(),
+        Fuente::Carpeta(dir) => fs::read_dir(dir)
+            .map(|it| {
+                it.flatten()
+                    .map(|e| (e.file_name().to_string_lossy().into_owned(), e.path().display().to_string()))
+                    .filter(|(nombre, _)| !nombre.eq_ignore_ascii_case("desktop.ini"))
+                    .collect()
+            })
+            .unwrap_or_default(),
+    }
+}
+
+pub fn listar_arranque() -> Resultado<Vec<ProgramaInicio>> {
+    let mut programas = Vec::new();
+    for origen in Origen::TODOS {
+        let (raiz, fuente, sub) = ubicacion(origen);
+        let aprobados = raiz.open_subkey(format!(r"{APROBADO}\{sub}")).ok();
+        for (valor, comando) in entradas(&raiz, &fuente) {
+            let bytes = aprobados.as_ref().and_then(|k| k.get_raw_value(&valor).ok());
+            let habilitado = esta_habilitado(bytes.as_ref().map(|v| v.bytes.as_ref()));
+            programas.push(ProgramaInicio::nuevo(origen, &valor, &comando, habilitado));
+        }
+    }
+    Ok(programas)
+}
+
+/// Habilita o deshabilita igual que el Administrador de tareas: no borra la
+/// entrada, solo marca su estado en `StartupApproved`. Es reversible.
+pub fn cambiar_arranque(origen: Origen, valor: &str, habilitar: bool) -> Resultado<()> {
+    let (raiz, fuente, sub) = ubicacion(origen);
+    if !entradas(&raiz, &fuente).iter().any(|(v, _)| v == valor) {
+        return Err(Error::NoEncontrado(valor.to_string()));
+    }
+    let (clave, _) = raiz.create_subkey(format!(r"{APROBADO}\{sub}")).map_err(error_de_registro)?;
+    let bytes = valor_aprobado(habilitar, SystemTime::now()).to_vec();
+    clave
+        .set_raw_value(valor, &RegValue { bytes: bytes.into(), vtype: REG_BINARY })
+        .map_err(error_de_registro)
+}
+
+fn error_de_registro(e: io::Error) -> Error {
+    if e.kind() == io::ErrorKind::PermissionDenied { Error::RequiereAdmin } else { Error::Io(e) }
+}
+
+// ---------------------------------------------------------------- papelera
+
+pub fn medir_papelera() -> Option<Medicion> {
+    let mut info = SHQUERYRBINFO { cbSize: size_of::<SHQUERYRBINFO>() as u32, ..Default::default() };
+    // SAFETY: `info` tiene el tamaño correcto declarado en `cbSize`.
+    unsafe { SHQueryRecycleBinW(PCWSTR::null(), &mut info) }.ok()?;
+    Some(Medicion { bytes: info.i64Size.max(0) as u64, archivos: info.i64NumItems.max(0) as u64 })
+}
+
+pub fn vaciar_papelera() -> Resultado<Medicion> {
+    let antes = medir_papelera().unwrap_or_default();
+    if antes.archivos == 0 {
+        return Ok(antes);
+    }
+    // SAFETY: sin ventana dueña y para todas las unidades (ruta nula).
+    unsafe {
+        SHEmptyRecycleBinW(None, PCWSTR::null(), SHERB_NOCONFIRMATION | SHERB_NOPROGRESSUI | SHERB_NOSOUND)
+    }
+    .map_err(|e| Error::Io(io::Error::from(e)))?;
+    Ok(antes)
+}
+
+// ---------------------------------------------------------------- permisos
+
+pub fn es_admin() -> bool {
+    // SAFETY: no recibe parámetros.
+    unsafe { IsUserAnAdmin() }.as_bool()
+}
+
+/// Vuelve a abrir la app pidiendo administrador (aparece el cartel de UAC).
+/// Si la persona dice que no, devuelve `RequiereAdmin`.
+pub fn reiniciar_como_admin() -> Resultado<()> {
+    let exe = HSTRING::from(std::env::current_exe()?.as_path());
+    // SAFETY: todas las cadenas viven hasta que vuelve la llamada.
+    let r = unsafe { ShellExecuteW(None, w!("runas"), &exe, PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
+    // ShellExecuteW devuelve un valor mayor a 32 si pudo abrir el programa.
+    if (r.0 as isize) <= 32 {
+        return Err(Error::RequiereAdmin);
+    }
+    Ok(())
+}

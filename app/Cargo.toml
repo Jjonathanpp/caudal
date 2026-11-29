@@ -1,0 +1,11 @@
+[workspace]
+members = ["src-tauri", "nucleo"]
+resolver = "3"
+
+# Optimización del tamaño del ejecutable (https://tauri.app/concept/size/)
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
