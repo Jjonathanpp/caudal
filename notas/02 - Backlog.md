@@ -43,7 +43,7 @@ actualizado: 2026-11-29
 
 ### US-1.2 — Como desarrollador, quiero compilar y probar en Windows sin tener Windows instalado.
 - [ ] T-1.2.1 Armar una VM con Windows 11 (VirtualBox) y una instantánea «limpia». (2 h)
-- [/] T-1.2.2 Workflow de GitHub Actions en `windows-latest` que compile y suba el `setup.exe` como artefacto. (2 h) — 2026-11-29. Escrito; falta verlo correr.
+- [x] T-1.2.2 Workflow de GitHub Actions en `windows-latest` que compile y suba el `setup.exe` como artefacto. (2 h) — 2026-11-29. Primera corrida en verde (4 jobs); el artefacto con `.exe` + `.msi` pesa 2,8 MB comprimido.
 - [ ] T-1.2.3 Bajar el artefacto, instalarlo en la VM y anotar el tamaño del instalador (RNF-01). (1 h)
 
 ### US-1.3 — Como desarrollador, quiero que la calidad la controle una herramienta y no mi memoria (ub-mode).

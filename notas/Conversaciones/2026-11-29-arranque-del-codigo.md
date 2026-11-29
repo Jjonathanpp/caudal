@@ -32,7 +32,7 @@ Pedido: «Arrancá, hacé todo lo que puedas». Durante la sesión sumé: usar s
 
 - **Nada se probó todavía en Windows de verdad.** Compila para Windows, pero el registro, WM_CLOSE, la papelera y UAC se prueban en la VM (US-1.2, T-3.3.2, T-4.2.3, T-5.1.5).
 - La ventana de Tauri no la abrí en Linux: faltan las librerías de webkit (necesita `sudo`, T-1.1.4).
-- El CI no corrió todavía: corre cuando se abre el PR.
+- ~~El CI no corrió todavía.~~ Corrió en la rama: 4 jobs en verde (frontend, núcleo en Ubuntu y Windows, app + instalador en Windows). Los tests del núcleo ya pasaron en Windows real. Instaladores: 2,8 MB comprimidos → RNF-01 cumplido.
 
 ## Desvíos de ub-mode (honestidad)
 
