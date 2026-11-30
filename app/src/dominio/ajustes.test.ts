@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agruparAjustes, puedeCambiarse, recomendados } from "./ajustes";
+import { agruparAjustes, controlDe, puedeCambiarse, recomendados, textoEstado } from "./ajustes";
 import type { Ajuste } from "./tipos";
 
 const ajuste = (cambios: Partial<Ajuste>): Ajuste => ({
@@ -54,5 +54,31 @@ describe("recomendados", () => {
     ];
     expect(recomendados(lista, false).map((a) => a.id)).toEqual(["si", "parcial"]);
     expect(recomendados(lista, true).map((a) => a.id)).toEqual(["si", "parcial", "admin"]);
+  });
+});
+
+describe("controlDe: qué ve la persona en cada ajuste", () => {
+  it("si necesita administrador y no lo es, ve un aviso de permiso en vez de un interruptor gris", () => {
+    expect(controlDe(ajuste({ requiereAdmin: true }), false)).toBe("permiso");
+    expect(controlDe(ajuste({ requiereAdmin: true, estado: "aplicado" }), false)).toBe("permiso");
+  });
+
+  it("con permiso, un ajuste de registro es un interruptor y una app se desinstala", () => {
+    expect(controlDe(ajuste({ requiereAdmin: true }), true)).toBe("interruptor");
+    expect(controlDe(ajuste({}), false)).toBe("interruptor");
+    expect(controlDe(ajuste({ tipo: "app" }), false)).toBe("app");
+  });
+
+  it("lo que no existe en esta PC no se ofrece", () => {
+    expect(controlDe(ajuste({ estado: "noAplica" }), true)).toBe("noDisponible");
+  });
+});
+
+describe("textoEstado: el estado dicho en palabras, al lado del control", () => {
+  it("dice si está aplicado, sin aplicar o a medias", () => {
+    expect(textoEstado("aplicado")).toBe("Aplicado");
+    expect(textoEstado("noAplicado")).toBe("Sin aplicar");
+    expect(textoEstado("parcial")).toBe("A medias");
+    expect(textoEstado("noAplica")).toBe("No disponible");
   });
 });
