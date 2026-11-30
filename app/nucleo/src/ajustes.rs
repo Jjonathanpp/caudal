@@ -124,6 +124,24 @@ pub enum Escritura {
     Borrar { raiz: Raiz, clave: String, valor: String },
 }
 
+impl Escritura {
+    /// El valor del registro que toca.
+    pub fn valor(&self) -> &str {
+        match self {
+            Escritura::Poner { valor, .. } | Escritura::Borrar { valor, .. } => valor,
+        }
+    }
+}
+
+/// Después de escribir se relee: solo cuenta como hecho lo que de verdad quedó.
+/// Así la app nunca dice «Listo» si Windows (o una directiva) no tomó el cambio.
+pub fn todo_quedo_escrito(escrituras: &[Escritura], leer: impl Fn(&Escritura) -> Option<u32>) -> bool {
+    escrituras.iter().all(|e| match e {
+        Escritura::Poner { dato, .. } => leer(e) == Some(*dato),
+        Escritura::Borrar { .. } => leer(e).is_none(),
+    })
+}
+
 /// Los valores originales de lo que cambió la app: `None` si no existían.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Respaldo {
@@ -241,7 +259,8 @@ impl Ajustes {
                 let (escrituras, respaldo) =
                     planear_aplicar(cambios, leer, &Respaldo::cargar(&self.respaldo)?);
                 respaldo.guardar(&self.respaldo)?;
-                win::escribir(&escrituras)
+                win::escribir(&escrituras)?;
+                confirmar(&escrituras)
             }
             Accion::App { paquete, .. } => win::desinstalar_app(paquete),
         }
@@ -254,6 +273,8 @@ impl Ajustes {
             Accion::Registro { cambios } => {
                 let (escrituras, respaldo) = planear_deshacer(cambios, &Respaldo::cargar(&self.respaldo)?);
                 win::escribir(&escrituras)?;
+                // Si no quedó, el respaldo sigue igual y deshacer se puede reintentar.
+                confirmar(&escrituras)?;
                 respaldo.guardar(&self.respaldo)
             }
             Accion::App { tienda, .. } => win::abrir(tienda),
@@ -274,6 +295,15 @@ impl Ajustes {
 
 fn leer(c: &Cambio) -> Option<u32> {
     win::leer_dword(c.raiz, &c.clave, &c.valor)
+}
+
+fn leer_escrito(e: &Escritura) -> Option<u32> {
+    let (Escritura::Poner { raiz, clave, valor, .. } | Escritura::Borrar { raiz, clave, valor }) = e;
+    win::leer_dword(*raiz, clave, valor)
+}
+
+fn confirmar(escrituras: &[Escritura]) -> Resultado<()> {
+    if todo_quedo_escrito(escrituras, leer_escrito) { Ok(()) } else { Err(Error::NoSeAplico) }
 }
 
 fn estado(a: &Ajuste) -> Estado {
@@ -343,6 +373,27 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn solo_se_da_por_hecho_lo_que_se_lee_de_vuelta() {
+        let poner = |valor: &str, dato| Escritura::Poner {
+            raiz: Raiz::Usuario,
+            clave: "K".into(),
+            valor: valor.into(),
+            dato,
+        };
+        let borrar =
+            |valor: &str| Escritura::Borrar { raiz: Raiz::Usuario, clave: "K".into(), valor: valor.into() };
+        let registro = Registro::con(&[("A", 1), ("B", 7)]);
+        let leer = |e: &Escritura| registro.leer(&cambio(e.valor(), 0));
+
+        assert!(todo_quedo_escrito(&[poner("A", 1), borrar("C")], leer));
+        // Windows (o una directiva) dejó otro valor: no quedó.
+        assert!(!todo_quedo_escrito(&[poner("B", 1)], leer));
+        // Se pidió borrar, pero el valor sigue ahí.
+        assert!(!todo_quedo_escrito(&[borrar("A")], leer));
+        assert!(todo_quedo_escrito(&[], leer));
     }
 
     #[test]
