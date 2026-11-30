@@ -2,7 +2,7 @@ import { useState } from "react";
 import { api } from "../api";
 import { Boton, Interruptor } from "../componentes/controles";
 import { Aviso, Cargando, Semaforo } from "../componentes/estado";
-import { Encabezado, Fila, Lista, Seccion } from "../componentes/estructura";
+import { Encabezado, Fila, Lista, Panel } from "../componentes/estructura";
 import { AvisoModoAdmin } from "../componentes/ModoAdmin";
 import { agruparAjustes, puedeCambiarse, recomendados } from "../dominio/ajustes";
 import { aErrorApp } from "../dominio/errores";
@@ -76,9 +76,8 @@ export function AjustesWindows({ esAdmin }: { esAdmin: boolean }) {
       ) : !datos ? (
         <Cargando texto="Revisando cómo está tu Windows…" />
       ) : (
-        agruparAjustes(ajustes).map((g) => (
-          <Seccion key={g.categoria} titulo={g.titulo}>
-            <p className="mb-2 text-chico text-tinta-2">{g.descripcion}</p>
+        agruparAjustes(ajustes).map((g, i) => (
+          <Panel key={g.categoria} titulo={g.titulo} descripcion={g.descripcion} orden={i} className="mt-3.5">
             <Lista etiqueta={g.titulo}>
               {g.ajustes.map((a) => (
                 <Fila
@@ -118,7 +117,7 @@ export function AjustesWindows({ esAdmin }: { esAdmin: boolean }) {
                 />
               ))}
             </Lista>
-          </Seccion>
+          </Panel>
         ))
       )}
     </>

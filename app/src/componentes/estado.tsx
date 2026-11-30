@@ -34,7 +34,7 @@ export function Semaforo({ valor, contexto }: { valor: Semaforo; contexto: Conte
 type Tono = "info" | "exito" | "error";
 
 const TONO: Record<Tono, { fondo: string; icono: LucideIcon; color: string }> = {
-  info: { fondo: "bg-superficie border border-filete", icono: Info, color: "text-tinta-2" },
+  info: { fondo: "border border-borde bg-vidrio-fuerte", icono: Info, color: "text-petroleo" },
   exito: { fondo: "bg-verde-suave", icono: CircleCheck, color: "text-verde" },
   error: { fondo: "bg-rojo-suave", icono: CircleAlert, color: "text-rojo" },
 };
@@ -45,7 +45,7 @@ export function Aviso({ tono, children, accion }: { tono: Tono; children: ReactN
   return (
     <div
       role={tono === "error" ? "alert" : "status"}
-      className={`flex items-center gap-3 rounded-lg px-4 py-3 ${fondo}`}
+      className={`flex items-center gap-3 rounded-tarjeta px-4 py-3 ${fondo}`}
     >
       <Icono size={18} className={`shrink-0 ${color}`} aria-hidden />
       <div className="min-w-0 flex-1">{children}</div>
@@ -56,7 +56,7 @@ export function Aviso({ tono, children, accion }: { tono: Tono; children: ReactN
 
 export function Vacio({ titulo, children }: { titulo: string; children?: ReactNode }) {
   return (
-    <div className="border-y border-filete py-10 text-center">
+    <div className="py-10 text-center">
       <p className="font-semibold">{titulo}</p>
       {children && <p className="mx-auto mt-1 max-w-[52ch] text-tinta-2">{children}</p>}
     </div>

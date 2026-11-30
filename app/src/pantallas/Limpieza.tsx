@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { Boton } from "../componentes/controles";
 import { Aviso, Cargando, Vacio } from "../componentes/estado";
-import { Cifra, Encabezado, Fila, Lista } from "../componentes/estructura";
+import { Cifra, Encabezado, Fila, Lista, Panel } from "../componentes/estructura";
 import { aErrorApp } from "../dominio/errores";
 import { bytes } from "../dominio/formato";
 import { seleccionInicial } from "../dominio/limpieza";
@@ -67,7 +67,7 @@ export function Limpieza() {
         </div>
       )}
 
-      <div className="mt-5">
+      <Panel className="mt-5" orden={1}>
         {error ? (
           <Aviso tono="error">{error.mensaje}</Aviso>
         ) : !datos ? (
@@ -96,7 +96,7 @@ export function Limpieza() {
                 />
               ))}
             </Lista>
-            <div className="mt-5 flex items-center justify-between gap-8">
+            <div className="-mx-5 mt-2 -mb-3 flex items-center justify-between gap-8 rounded-b-panel border-t border-filete bg-hundido px-5 py-4">
               <p className="max-w-[52ch] text-chico text-tinta-2">
                 Solo borramos temporales de más de un día, porque los más nuevos pueden estar en uso. Tus documentos, fotos y
                 descargas no se tocan. La papelera solo se vacía si la marcás: eso no se puede deshacer.
@@ -107,7 +107,7 @@ export function Limpieza() {
             </div>
           </>
         )}
-      </div>
+      </Panel>
     </>
   );
 }

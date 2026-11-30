@@ -1,5 +1,7 @@
+import { Info } from "lucide-react";
 import { useState } from "react";
 import { api, esDemo } from "./api";
+import { FondoParticulas } from "./componentes/FondoParticulas";
 import { PANTALLAS, Shell, type Pantalla } from "./componentes/Shell";
 import { useCarga, useEstadoSistema } from "./hooks";
 import { AjustesWindows } from "./pantallas/AjustesWindows";
@@ -16,12 +18,15 @@ export default function App() {
   const esAdmin = admin.datos ?? false;
 
   const aviso = esDemo ? (
-    <p className="bg-ambar-suave px-9 py-2 text-chico">
-      Vista de demostración con datos de ejemplo. En la app instalada vas a ver los datos reales de tu PC.
+    <p className="vidrio-fuerte mb-4 flex w-fit items-center gap-2 rounded-full px-3.5 py-1.5 text-chico">
+      <Info size={15} className="shrink-0 text-petroleo" aria-hidden />
+      Vista de demostración: los datos son de ejemplo, no de tu PC.
     </p>
   ) : undefined;
 
   return (
+    <>
+    <FondoParticulas cpu={actual?.cpu ?? null} />
     <Shell actual={pantalla} esAdmin={esAdmin} alElegir={setPantalla} aviso={aviso}>
       {pantalla === "resumen" && <Resumen actual={actual} historial={historial} irA={setPantalla} />}
       {pantalla === "apps" && <Apps />}
@@ -29,6 +34,7 @@ export default function App() {
       {pantalla === "limpieza" && <Limpieza />}
       {pantalla === "windows" && <AjustesWindows esAdmin={esAdmin} />}
     </Shell>
+    </>
   );
 }
 
