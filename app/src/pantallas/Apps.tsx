@@ -1,9 +1,9 @@
 import { RefreshCw, Search } from "lucide-react";
 import { useState } from "react";
 import { api } from "../api";
-import { Boton } from "../componentes/controles";
+import { Boton, SelectorPildora } from "../componentes/controles";
 import { Aviso, Cargando, Semaforo, Vacio } from "../componentes/estado";
-import { Cifra, Encabezado, Fila, Lista } from "../componentes/estructura";
+import { Cifra, Encabezado, Fila, Lista, Panel } from "../componentes/estructura";
 import { aErrorApp } from "../dominio/errores";
 import { bytes, porcentaje } from "../dominio/formato";
 import type { App } from "../dominio/tipos";
@@ -59,7 +59,7 @@ export function Apps() {
         }
       />
 
-      <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="vidrio-fuerte aparece mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-panel p-2 pr-3">
         <label className="relative min-w-60 flex-1">
           <span className="sr-only">Buscar una app</span>
           <Search size={16} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-tinta-2" aria-hidden />
@@ -68,29 +68,25 @@ export function Apps() {
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Buscar una app"
-            className="h-9 w-full rounded-md border border-filete bg-superficie pr-3 pl-9 text-tinta placeholder:text-tinta-2 focus:border-accion focus:outline-none"
+            className="h-9 w-full rounded-full border border-borde bg-hundido pr-3 pl-9 text-tinta placeholder:text-tinta-2 focus:border-accion focus:outline-none"
           />
         </label>
         <label className="flex items-center gap-2">
           <input type="checkbox" checked={verWindows} onChange={(e) => setVerWindows(e.target.checked)} className="size-4 accent-accion" />
           Mostrar las de Windows ({deWindows})
         </label>
-        <div role="group" aria-label="Ordenar por" className="flex rounded-md border border-filete bg-superficie p-0.5">
-          {(["ram", "cpu"] as const).map((o) => (
-            <button
-              key={o}
-              type="button"
-              aria-pressed={orden === o}
-              onClick={() => setOrden(o)}
-              className={`h-8 rounded px-3 text-chico font-semibold ${orden === o ? "bg-accion text-accion-tinta" : "text-tinta-2 hover:text-tinta"}`}
-            >
-              {o === "ram" ? "Memoria" : "Procesador"}
-            </button>
-          ))}
-        </div>
+        <SelectorPildora
+          etiqueta="Ordenar por"
+          valor={orden}
+          alCambiar={setOrden}
+          opciones={[
+            { valor: "ram", texto: "Memoria" },
+            { valor: "cpu", texto: "Procesador" },
+          ]}
+        />
       </div>
 
-      <div className="mt-5">
+      <Panel className="mt-3.5" orden={1}>
         {error ? (
           <Aviso tono="error">{error.mensaje}</Aviso>
         ) : !datos ? (
@@ -99,7 +95,7 @@ export function Apps() {
           <Vacio titulo="No hay apps con ese nombre">Probá con otra palabra o mostrá también las de Windows.</Vacio>
         ) : (
           <>
-            <div className="flex justify-end gap-5 pb-1.5 pr-[6.75rem] text-right text-chico text-tinta-2" aria-hidden>
+            <div className="flex justify-end gap-5 pt-1 pb-1.5 pr-[6.75rem] text-right text-chico text-tinta-2" aria-hidden>
               <span className="w-16">Procesador</span>
               <span className="w-20">Memoria</span>
             </div>
@@ -110,7 +106,7 @@ export function Apps() {
             </Lista>
           </>
         )}
-      </div>
+      </Panel>
     </>
   );
 }

@@ -84,6 +84,11 @@ function cambiarAjuste(id: unknown, aplicar: boolean): Promise<never> | null {
   return null;
 }
 
+/** Un minuto de lecturas del procesador para que el historial no arranque vacío. */
+export function historialDeEjemplo(): number[] {
+  return [18, 22, 19, 25, 31, 28, 24, 20, 17, 21, 26, 34, 41, 38, 30, 27, 23, 19, 16, 18, 22, 29, 35, 32, 27, 24, 21, 19, 22, 23];
+}
+
 let cpu = 23;
 function estado(): EstadoSistema {
   cpu = Math.min(96, Math.max(4, cpu + (Math.random() - 0.5) * 14));

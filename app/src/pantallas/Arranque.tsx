@@ -3,7 +3,7 @@ import { api } from "../api";
 import { Boton, Interruptor } from "../componentes/controles";
 import { AvisoModoAdmin } from "../componentes/ModoAdmin";
 import { Aviso, Cargando, Semaforo, Vacio } from "../componentes/estado";
-import { Encabezado, Fila, Lista } from "../componentes/estructura";
+import { Encabezado, Fila, Lista, Panel } from "../componentes/estructura";
 import { aErrorApp, type ErrorApp } from "../dominio/errores";
 import type { ProgramaInicio } from "../dominio/tipos";
 import { useCarga } from "../hooks";
@@ -50,7 +50,7 @@ export function Arranque() {
         </div>
       )}
 
-      <div className="mt-5">
+      <Panel className="mt-5" orden={1}>
         {error ? (
           <Aviso tono="error">{error.mensaje}</Aviso>
         ) : !datos ? (
@@ -82,7 +82,7 @@ export function Arranque() {
             ))}
           </Lista>
         )}
-      </div>
+      </Panel>
     </>
   );
 }

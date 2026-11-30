@@ -1,101 +1,125 @@
 @import "tailwindcss";
 
-/* Mundo «Detalle de consumo»: papel frío de boleta, banda petróleo,
-   tinta azul grisácea y un solo color saturado (cobalto) para lo que se toca.
-   Verde, ámbar y rojo existen solo como estado del semáforo. */
+/* Mundo «Vidrio sobre el caudal»: un campo petróleo con partículas que fluyen
+   y, encima, paneles de vidrio esmerilado redondeados. Un solo color fuerte
+   (cobalto) para lo que se toca. Verde, ámbar y rojo existen solo como estado
+   del semáforo. */
 
 :root {
-  --papel: oklch(97.4% 0.006 230);
-  --superficie: oklch(99.3% 0.003 230);
-  --tinta: oklch(26% 0.03 240);
-  --tinta-2: oklch(45% 0.025 240);
-  --filete: oklch(87% 0.012 235);
-  --puntos: oklch(70% 0.018 235);
+  --campo-1: oklch(95.5% 0.018 215);
+  --campo-2: oklch(87% 0.045 208);
+  --campo-luz: oklch(99% 0.02 200 / 0.9);
+  --particula: 24 72 88;
 
-  --banda: oklch(33% 0.065 215);
-  --banda-activa: oklch(41% 0.075 213);
-  --banda-tinta: oklch(96% 0.015 210);
-  --banda-tinta-2: oklch(80% 0.035 210);
+  --vidrio: oklch(99% 0.006 215 / 0.6);
+  --vidrio-fuerte: oklch(99.5% 0.004 215 / 0.8);
+  --vidrio-hundido: oklch(38% 0.05 215 / 0.06);
+  --solido: oklch(98.5% 0.006 215);
+  --borde: oklch(100% 0 0 / 0.78);
+  --brillo: oklch(100% 0 0 / 0.95);
+  --filete: oklch(35% 0.04 215 / 0.12);
+  --sombra: 22 55 70;
+
+  --tinta: oklch(24% 0.035 230);
+  --tinta-2: oklch(41% 0.03 225);
+  --petroleo: oklch(37% 0.07 213);
+  --pista: oklch(35% 0.05 215 / 0.13);
+  --barra: oklch(45% 0.06 213 / 0.28);
+  --barra-actual: var(--petroleo);
 
   --accion: oklch(50% 0.19 262);
-  --accion-hover: oklch(45% 0.19 262);
+  --accion-hover: oklch(44% 0.19 262);
   --accion-tinta: oklch(99% 0.005 262);
-  --foco: oklch(55% 0.2 262);
+  --accion-suave: oklch(50% 0.19 262 / 0.12);
+  --foco: oklch(52% 0.2 262);
 
-  --verde: oklch(46% 0.12 150);
-  --verde-suave: oklch(94% 0.04 150);
-  --ambar: oklch(48% 0.11 65);
-  --ambar-suave: oklch(95% 0.05 85);
-  --rojo: oklch(48% 0.16 25);
-  --rojo-suave: oklch(95% 0.03 25);
-
-  --barra: oklch(83% 0.03 215);
-  --barra-actual: var(--banda);
+  --verde: oklch(44% 0.12 150);
+  --verde-suave: oklch(93% 0.05 150 / 0.85);
+  --ambar: oklch(46% 0.11 65);
+  --ambar-suave: oklch(94% 0.06 85 / 0.88);
+  --rojo: oklch(47% 0.16 25);
+  --rojo-suave: oklch(94% 0.035 25 / 0.88);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --papel: oklch(19.5% 0.015 235);
-    --superficie: oklch(23% 0.017 235);
-    --tinta: oklch(93% 0.01 230);
-    --tinta-2: oklch(75% 0.015 230);
-    --filete: oklch(33% 0.02 235);
-    --puntos: oklch(48% 0.02 235);
+    --campo-1: oklch(15.5% 0.032 228);
+    --campo-2: oklch(25% 0.06 206);
+    --campo-luz: oklch(45% 0.09 200 / 0.35);
+    --particula: 186 232 238;
 
-    --banda: oklch(26% 0.045 215);
-    --banda-activa: oklch(33% 0.06 213);
-    --banda-tinta: oklch(95% 0.015 210);
-    --banda-tinta-2: oklch(76% 0.03 210);
+    --vidrio: oklch(30% 0.035 220 / 0.46);
+    --vidrio-fuerte: oklch(25% 0.03 222 / 0.72);
+    --vidrio-hundido: oklch(92% 0.03 210 / 0.06);
+    --solido: oklch(22% 0.03 222);
+    --borde: oklch(92% 0.03 210 / 0.16);
+    --brillo: oklch(95% 0.03 210 / 0.14);
+    --filete: oklch(92% 0.03 210 / 0.1);
+    --sombra: 2 9 14;
 
-    --accion: oklch(70% 0.15 258);
-    --accion-hover: oklch(76% 0.13 258);
-    --accion-tinta: oklch(18% 0.03 260);
-    --foco: oklch(74% 0.15 258);
+    --tinta: oklch(95% 0.01 215);
+    --tinta-2: oklch(79% 0.025 215);
+    --petroleo: oklch(82% 0.09 198);
+    --pista: oklch(92% 0.03 210 / 0.12);
+    --barra: oklch(80% 0.06 205 / 0.26);
+    --barra-actual: var(--petroleo);
 
-    --verde: oklch(78% 0.14 150);
-    --verde-suave: oklch(29% 0.05 150);
-    --ambar: oklch(82% 0.13 80);
-    --ambar-suave: oklch(31% 0.05 80);
-    --rojo: oklch(75% 0.14 25);
-    --rojo-suave: oklch(30% 0.06 25);
+    --accion: oklch(73% 0.15 258);
+    --accion-hover: oklch(79% 0.13 258);
+    --accion-tinta: oklch(17% 0.03 260);
+    --accion-suave: oklch(73% 0.15 258 / 0.18);
+    --foco: oklch(77% 0.14 258);
 
-    --barra: oklch(38% 0.035 215);
-    --barra-actual: oklch(80% 0.08 205);
+    --verde: oklch(81% 0.14 150);
+    --verde-suave: oklch(36% 0.07 150 / 0.55);
+    --ambar: oklch(84% 0.13 80);
+    --ambar-suave: oklch(37% 0.07 80 / 0.55);
+    --rojo: oklch(78% 0.14 25);
+    --rojo-suave: oklch(35% 0.08 25 / 0.55);
   }
 }
 
 @theme inline {
-  --color-papel: var(--papel);
-  --color-superficie: var(--superficie);
   --color-tinta: var(--tinta);
   --color-tinta-2: var(--tinta-2);
   --color-filete: var(--filete);
-  --color-puntos: var(--puntos);
-  --color-banda: var(--banda);
-  --color-banda-activa: var(--banda-activa);
-  --color-banda-tinta: var(--banda-tinta);
-  --color-banda-tinta-2: var(--banda-tinta-2);
+  --color-borde: var(--borde);
+  --color-petroleo: var(--petroleo);
+  --color-pista: var(--pista);
+  --color-hundido: var(--vidrio-hundido);
+  --color-vidrio-fuerte: var(--vidrio-fuerte);
+  --color-barra: var(--barra);
+  --color-barra-actual: var(--barra-actual);
   --color-accion: var(--accion);
   --color-accion-hover: var(--accion-hover);
   --color-accion-tinta: var(--accion-tinta);
+  --color-accion-suave: var(--accion-suave);
   --color-verde: var(--verde);
   --color-verde-suave: var(--verde-suave);
   --color-ambar: var(--ambar);
   --color-ambar-suave: var(--ambar-suave);
   --color-rojo: var(--rojo);
   --color-rojo-suave: var(--rojo-suave);
-  --color-barra: var(--barra);
-  --color-barra-actual: var(--barra-actual);
 
   --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, "Noto Sans", sans-serif;
 
-  /* Pocas medidas: la jerarquía la hace el peso. */
+  /* Pocas medidas: la jerarquía la hacen el peso y la escala de las cifras. */
   --text-chico: 0.8125rem;
   --text-chico--line-height: 1.35;
   --text-base: 0.9375rem;
   --text-base--line-height: 1.45;
-  --text-titulo: 1.375rem;
-  --text-titulo--line-height: 1.2;
+  --text-subtitulo: 1.0625rem;
+  --text-subtitulo--line-height: 1.3;
+  --text-titulo: 1.75rem;
+  --text-titulo--line-height: 1.15;
+  --text-cifra: 2.5rem;
+  --text-cifra--line-height: 1;
+
+  --radius-panel: 1.5rem;
+  --radius-tarjeta: 1rem;
+
+  --ease-frenar: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 html,
@@ -106,8 +130,11 @@ body,
 
 body {
   margin: 0;
-  background: var(--papel);
   color: var(--tinta);
+  background:
+    radial-gradient(60rem 40rem at 85% -10%, var(--campo-luz), transparent 65%),
+    linear-gradient(160deg, var(--campo-1), var(--campo-2));
+  background-attachment: fixed;
   font-family: var(--font-sans);
   font-size: var(--text-base);
   line-height: 1.45;
@@ -117,35 +144,78 @@ body {
 }
 
 ::selection {
-  background: color-mix(in oklch, var(--accion) 28%, transparent);
+  background: color-mix(in oklch, var(--accion) 30%, transparent);
   color: var(--tinta);
 }
 
 :focus-visible {
   outline: 2px solid var(--foco);
   outline-offset: 2px;
-  border-radius: 4px;
 }
 
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--puntos) transparent;
+  scrollbar-color: var(--pista) transparent;
 }
 
-/* La guía punteada de la boleta, entre el concepto y la cifra. */
-.guia {
-  flex: 1;
-  min-width: 1rem;
-  margin: 0 0.5rem;
-  border-bottom: 2px dotted var(--puntos);
-  transform: translateY(-0.3em);
+/* El material: vidrio esmerilado con un filete claro y brillo arriba. */
+.vidrio {
+  background:
+    linear-gradient(155deg, color-mix(in oklch, var(--brillo) 35%, transparent), transparent 42%),
+    var(--vidrio);
+  border: 1px solid var(--borde);
+  box-shadow:
+    inset 0 1px 0 var(--brillo),
+    0 1px 2px rgb(var(--sombra) / 0.08),
+    0 14px 36px -12px rgb(var(--sombra) / 0.22);
+  backdrop-filter: blur(14px) saturate(1.35);
 }
 
+/* Lo que tiene que leerse sí o sí (riel, campos) va con vidrio más opaco. */
+.vidrio-fuerte {
+  background: var(--vidrio-fuerte);
+  border: 1px solid var(--borde);
+  box-shadow: inset 0 1px 0 var(--brillo), 0 10px 28px -14px rgb(var(--sombra) / 0.25);
+  backdrop-filter: blur(18px) saturate(1.35);
+}
+
+/* El único momento de movimiento al entrar a una pantalla: los paneles suben en cascada. */
+@keyframes aparecer {
+  from {
+    opacity: 0.25;
+    transform: translateY(10px);
+  }
+}
+
+.aparece {
+  animation: aparecer 0.55s var(--ease-frenar) both;
+  animation-delay: calc(var(--orden, 0) * 60ms);
+}
+
+/* Con «reducir movimiento» no hay transiciones ni animaciones: todo aparece en su lugar. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* Sin transparencia o con alto contraste, el vidrio pasa a ser sólido. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .vidrio,
+  .vidrio-fuerte {
+    background: var(--solido);
+    backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .vidrio,
+  .vidrio-fuerte {
+    background: Canvas;
+    border-color: CanvasText;
+    backdrop-filter: none;
   }
 }

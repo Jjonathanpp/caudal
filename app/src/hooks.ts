@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, escucharEstado } from "./api";
+import { api, esDemo, escucharEstado } from "./api";
+import { historialDeEjemplo } from "./demo";
+import { valorEnElTiempo } from "./dominio/animacion";
 import { aErrorApp, type ErrorApp } from "./dominio/errores";
 import type { EstadoSistema } from "./dominio/tipos";
 
@@ -9,7 +11,8 @@ export const LECTURAS_HISTORIAL = 30;
 /** Estado de la PC en vivo, con el historial de CPU del último minuto. */
 export function useEstadoSistema() {
   const [actual, setActual] = useState<EstadoSistema | null>(null);
-  const [historial, setHistorial] = useState<number[]>([]);
+  // En la vista de demostración arranca con un minuto de ejemplo para ver el gráfico.
+  const [historial, setHistorial] = useState<number[]>(() => (esDemo ? historialDeEjemplo() : []));
 
   useEffect(() => {
     const recibir = (e: EstadoSistema) => {
@@ -55,4 +58,36 @@ export function useCarga<T>(cargar: () => Promise<T>): Carga<T> {
   }, [recargar]);
 
   return { datos, error, cargando, recargar };
+}
+
+const DURACION_CONTADOR = 700;
+
+/**
+ * La cifra que se muestra mientras va hacia `objetivo`: sube rápido y frena al
+ * final. Con «reducir movimiento» salta directo.
+ */
+export function useContador(objetivo: number): number {
+  const [mostrado, setMostrado] = useState(0);
+  const actual = useRef(0);
+
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      actual.current = objetivo;
+      setMostrado(objetivo);
+      return;
+    }
+    const desde = actual.current;
+    const inicio = performance.now();
+    let cuadro = 0;
+    const paso = (ahora: number) => {
+      const valor = valorEnElTiempo(desde, objetivo, ahora - inicio, DURACION_CONTADOR);
+      actual.current = valor;
+      setMostrado(valor);
+      if (valor !== objetivo) cuadro = requestAnimationFrame(paso);
+    };
+    cuadro = requestAnimationFrame(paso);
+    return () => cancelAnimationFrame(cuadro);
+  }, [objetivo]);
+
+  return mostrado;
 }

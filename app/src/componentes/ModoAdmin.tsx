@@ -6,21 +6,21 @@ import { Boton } from "./controles";
 import { Aviso } from "./estado";
 
 /** Vuelve a abrir la app como administrador. Windows muestra su cartel (UAC). */
-export function BotonModoAdmin({ enBanda = false }: { enBanda?: boolean }) {
+export function BotonModoAdmin({ enRiel = false }: { enRiel?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const activar = () => api.reiniciarComoAdmin().catch((e: unknown) => setError(aErrorApp(e).mensaje));
 
-  if (enBanda) {
+  if (enRiel) {
     return (
       <div>
         <button
           type="button"
           onClick={() => void activar()}
-          className="flex items-center gap-2 text-left text-banda-tinta-2 underline-offset-4 hover:text-banda-tinta hover:underline"
+          className="flex items-center gap-2 text-left text-tinta-2 underline-offset-4 hover:text-accion hover:underline"
         >
           <ShieldOff size={15} aria-hidden /> Activar modo administrador
         </button>
-        {error && <p className="mt-1 text-banda-tinta">{error}</p>}
+        {error && <p className="mt-1 text-tinta">{error}</p>}
       </div>
     );
   }

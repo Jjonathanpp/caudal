@@ -1,19 +1,19 @@
 import {
   AppWindow,
   Eraser,
+  Gauge,
   Power,
-  ReceiptText,
   ShieldCheck,
   SlidersHorizontal,
   type LucideIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { BotonModoAdmin } from "./ModoAdmin";
 
 export type Pantalla = "resumen" | "apps" | "arranque" | "limpieza" | "windows";
 
 export const PANTALLAS: { id: Pantalla; nombre: string; icono: LucideIcon }[] = [
-  { id: "resumen", nombre: "Resumen", icono: ReceiptText },
+  { id: "resumen", nombre: "Resumen", icono: Gauge },
   { id: "apps", nombre: "Apps abiertas", icono: AppWindow },
   { id: "arranque", nombre: "Al prender la PC", icono: Power },
   { id: "limpieza", nombre: "Limpieza", icono: Eraser },
@@ -30,62 +30,84 @@ interface ShellProps {
   children: ReactNode;
 }
 
-/** La banda lateral de la boleta con la navegación, y el área de trabajo. */
+/** El riel de vidrio con la navegación, y el área de trabajo que flota sobre el caudal. */
 export function Shell({ actual, esAdmin, alElegir, aviso, children }: ShellProps) {
   return (
-    <div className="grid h-full grid-cols-[13.5rem_1fr]">
-      <nav aria-label="Secciones" className="flex flex-col bg-banda px-3 py-5 text-banda-tinta">
+    <div className="flex h-full gap-3 p-3">
+      <nav aria-label="Secciones" className="vidrio-fuerte flex w-52 shrink-0 flex-col rounded-panel px-2.5 py-4">
         <div className="flex items-center gap-2.5 px-2.5">
           <Marca />
           <span className="font-semibold tracking-[-0.01em]">{NOMBRE_APP}</span>
         </div>
-        <ul className="mt-7 space-y-0.5">
-          {PANTALLAS.map(({ id, nombre, icono: Icono }) => {
-            const activa = id === actual;
-            return (
-              <li key={id}>
-                <button
-                  type="button"
-                  aria-current={activa ? "page" : undefined}
-                  onClick={() => alElegir(id)}
-                  className={`flex h-10 w-full items-center gap-3 rounded-md px-2.5 text-left transition-colors duration-150 ${
-                    activa
-                      ? "bg-banda-activa font-semibold text-banda-tinta"
-                      : "text-banda-tinta-2 hover:bg-banda-activa/60 hover:text-banda-tinta"
-                  }`}
-                >
-                  <Icono size={18} strokeWidth={2} aria-hidden />
-                  {nombre}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-        <div className="mt-auto px-2.5 text-chico text-banda-tinta-2">
+        <Navegacion actual={actual} alElegir={alElegir} />
+        <div className="mt-auto px-2.5 text-chico text-tinta-2">
           {esAdmin ? (
             <p className="flex items-center gap-2">
               <ShieldCheck size={15} aria-hidden /> Modo administrador activo
             </p>
           ) : (
-            <BotonModoAdmin enBanda />
+            <BotonModoAdmin enRiel />
           )}
         </div>
       </nav>
-      <main className="overflow-y-auto">
-        {aviso}
-        <div className="mx-auto max-w-[56rem] px-9 pt-7 pb-12">{children}</div>
+      <main className="min-w-0 flex-1 overflow-y-auto rounded-panel">
+        <div className="mx-auto max-w-[64rem] px-5 pt-4 pb-10">
+          {aviso}
+          {children}
+        </div>
       </main>
     </div>
   );
 }
 
-/** Tres barras de consumo, la última resaltada: el mismo gesto que el historial. */
+/** Las secciones, con un indicador que se desliza hasta la elegida. */
+function Navegacion({ actual, alElegir }: { actual: Pantalla; alElegir: (p: Pantalla) => void }) {
+  const lista = useRef<HTMLUListElement>(null);
+  const [indicador, setIndicador] = useState<{ y: number; alto: number } | null>(null);
+
+  useLayoutEffect(() => {
+    const activo = lista.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (activo) setIndicador({ y: activo.offsetTop, alto: activo.offsetHeight });
+  }, [actual]);
+
+  return (
+    <ul ref={lista} className="relative mt-7 space-y-0.5">
+      {indicador && (
+        <li
+          aria-hidden
+          className="absolute inset-x-0 top-0 rounded-full bg-accion-suave transition-transform duration-300 ease-frenar"
+          style={{ transform: `translateY(${indicador.y}px)`, height: indicador.alto }}
+        />
+      )}
+      {PANTALLAS.map(({ id, nombre, icono: Icono }) => {
+        const activa = id === actual;
+        return (
+          <li key={id} className="relative">
+            <button
+              type="button"
+              aria-current={activa ? "page" : undefined}
+              onClick={() => alElegir(id)}
+              className={`flex h-10 w-full items-center gap-3 rounded-full px-3 text-left transition-colors duration-150 ${
+                activa ? "font-semibold text-accion" : "text-tinta-2 hover:bg-hundido hover:text-tinta"
+              }`}
+            >
+              <Icono size={18} strokeWidth={2} aria-hidden />
+              {nombre}
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Tres barras de consumo, la última plena: el mismo gesto que el historial. */
 function Marca() {
   return (
-    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden>
-      <rect x="2" y="11" width="4.5" height="9" rx="1" fill="currentColor" opacity="0.45" />
-      <rect x="8.75" y="6" width="4.5" height="14" rx="1" fill="currentColor" opacity="0.45" />
-      <rect x="15.5" y="2" width="4.5" height="18" rx="1" fill="currentColor" />
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden className="text-petroleo">
+      <rect x="2" y="11" width="4.5" height="9" rx="2.25" fill="currentColor" opacity="0.4" />
+      <rect x="8.75" y="6" width="4.5" height="14" rx="2.25" fill="currentColor" opacity="0.4" />
+      <rect x="15.5" y="2" width="4.5" height="18" rx="2.25" fill="currentColor" />
     </svg>
   );
 }

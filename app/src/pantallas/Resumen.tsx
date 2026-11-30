@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { Activity, ChevronRight } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { api } from "../api";
 import { Boton } from "../componentes/controles";
 import { Aviso } from "../componentes/estado";
-import { Encabezado, Fila, Lista, Renglon, Seccion } from "../componentes/estructura";
+import { Fila, Lista, Panel } from "../componentes/estructura";
+import { Capsula, Metrica } from "../componentes/metricas";
 import { HistorialCpu } from "../componentes/HistorialCpu";
 import type { Pantalla } from "../componentes/Shell";
 import { aErrorApp } from "../dominio/errores";
@@ -58,90 +60,143 @@ export function Resumen({ actual, historial, irA }: Props) {
 
   const enInicio = arranque.datos?.filter((p) => p.habilitado).length;
 
+  const memoria = actual ? proporcion(actual.ramUsada, actual.ramTotal) : null;
+  const disco = actual ? proporcion(actual.discoUsado, actual.discoTotal) : null;
+  const masMemoria = (apps.datos ?? []).slice().sort((a, b) => b.ram - a.ram).slice(0, 5);
+  const mayor = masMemoria[0]?.ram ?? 1;
+
   return (
     <>
-      <Encabezado titulo="Tu PC ahora" resumen={veredicto(actual)} />
-
-      <div className="mt-6 grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] gap-8 xl:gap-12">
-        <div className="pt-1">
-          <Renglon
-            concepto="Memoria"
-            cifra={actual ? `${bytes(actual.ramUsada)} de ${bytes(actual.ramTotal)}` : "…"}
-            nota={actual ? porcentaje(proporcion(actual.ramUsada, actual.ramTotal)) : ""}
-          />
-          <Renglon
-            concepto="Disco"
-            cifra={actual ? `${bytes(actual.discoUsado)} de ${bytes(actual.discoTotal)}` : "…"}
-            nota={actual ? porcentaje(proporcion(actual.discoUsado, actual.discoTotal)) : ""}
-          />
-          <Renglon concepto="Apps abiertas" cifra={apps.datos ? String(apps.datos.length) : "…"} nota="" />
-          <Renglon concepto="Arrancan con Windows" cifra={enInicio === undefined ? "…" : String(enInicio)} nota="" />
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h1 className="font-display text-titulo font-semibold tracking-[-0.02em]">Tu PC ahora</h1>
+          <p className="vidrio-fuerte mt-2.5 inline-flex items-center gap-2 rounded-full px-3.5 py-1.5" role="status">
+            <Activity size={16} className="shrink-0 text-petroleo" aria-hidden />
+            {veredicto(actual)}
+          </p>
         </div>
-        <HistorialCpu lecturas={historial} />
+        <nav aria-label="Ir a" className="flex flex-wrap gap-2">
+          <Atajo alTocar={() => irA("apps")}>
+            {apps.datos ? `${apps.datos.length} apps abiertas` : "Apps abiertas"}
+          </Atajo>
+          <Atajo alTocar={() => irA("arranque")}>
+            {enInicio === undefined ? "Al prender la PC" : `${enInicio} arrancan con Windows`}
+          </Atajo>
+        </nav>
+      </header>
+
+      <div className="mt-5 grid grid-cols-3 gap-3.5">
+        <Metrica titulo="Procesador" uso={actual?.cpu ?? null} detalle="Ahora mismo" orden={0} />
+        <Metrica
+          titulo="Memoria"
+          uso={memoria}
+          detalle={actual ? `${bytes(actual.ramUsada)} de ${bytes(actual.ramTotal)}` : "…"}
+          orden={1}
+        />
+        <Metrica
+          titulo="Disco"
+          uso={disco}
+          detalle={actual ? `${bytes(actual.discoUsado)} de ${bytes(actual.discoTotal)}` : "…"}
+          orden={2}
+        />
       </div>
 
-      <Seccion titulo="Qué podés hacer">
-        {mensaje && (
-          <div className="mb-3">
-            <Aviso tono={mensaje.tono}>{mensaje.texto}</Aviso>
-          </div>
-        )}
-        {!listas ? (
-          <p className="border-y border-filete py-4 text-tinta-2" role="status">
-            Buscando qué se puede mejorar…
-          </p>
-        ) : propuestas.length === 0 ? (
-          <p className="border-y border-filete py-4 text-tinta-2">Nada para hacer: tu PC está en orden.</p>
-        ) : (
-          <Lista etiqueta="Sugerencias">
-            {propuestas.map((s) => (
-              <Fila
-                key={s.titulo}
-                nombre={s.titulo}
-                detalle={s.detalle}
-                control={
-                  <Boton variante="accion" disabled={haciendo !== null || confirmando === s} onClick={() => pedir(s)}>
-                    {haciendo === s ? "Un momento…" : s.etiqueta}
-                  </Boton>
-                }
-                debajo={
-                  confirmando === s && (
-                    <Aviso
-                      tono="info"
-                      accion={
-                        <div className="flex gap-2">
-                          <Boton onClick={() => setConfirmando(null)}>Cancelar</Boton>
-                          <Boton variante="accion" onClick={() => void hacer(s)}>
-                            Sí, cerrar
-                          </Boton>
-                        </div>
-                      }
-                    >
-                      {s.confirmacion}
-                    </Aviso>
-                  )
-                }
-              />
-            ))}
-          </Lista>
-        )}
-      </Seccion>
+      <div className="mt-3.5 grid gap-3.5 min-[1060px]:grid-cols-[minmax(0,0.9fr)_minmax(0,1.3fr)]">
+        <Panel
+          titulo="Uso del procesador"
+          orden={3}
+          className="flex flex-col"
+        >
+          <HistorialCpu lecturas={historial} />
+        </Panel>
 
-      <Seccion
-        titulo="Detalle de consumo de memoria"
+        <Panel titulo="Qué podés hacer" orden={4}>
+          {mensaje && (
+            <div className="my-2">
+              <Aviso tono={mensaje.tono}>{mensaje.texto}</Aviso>
+            </div>
+          )}
+          {!listas ? (
+            <p className="py-4 text-tinta-2" role="status">
+              Buscando qué se puede mejorar…
+            </p>
+          ) : propuestas.length === 0 ? (
+            <p className="py-4 text-tinta-2">Nada para hacer: tu PC está en orden.</p>
+          ) : (
+            <Lista etiqueta="Sugerencias">
+              {propuestas.map((s) => (
+                <Fila
+                  key={s.titulo}
+                  nombre={s.titulo}
+                  detalle={s.detalle}
+                  control={
+                    <Boton variante="accion" disabled={haciendo !== null || confirmando === s} onClick={() => pedir(s)}>
+                      {haciendo === s ? "Un momento…" : s.etiqueta}
+                    </Boton>
+                  }
+                  debajo={
+                    confirmando === s && (
+                      <Aviso
+                        tono="info"
+                        accion={
+                          <div className="flex gap-2">
+                            <Boton onClick={() => setConfirmando(null)}>Cancelar</Boton>
+                            <Boton variante="accion" onClick={() => void hacer(s)}>
+                              Sí, cerrar
+                            </Boton>
+                          </div>
+                        }
+                      >
+                        {s.confirmacion}
+                      </Aviso>
+                    )
+                  }
+                />
+              ))}
+            </Lista>
+          )}
+        </Panel>
+      </div>
+
+      <Panel
+        titulo="Lo que más memoria usa"
+        orden={5}
+        className="mt-3.5"
         derecha={
-          <button type="button" onClick={() => irA("apps")} className="text-chico font-semibold text-accion hover:underline underline-offset-4">
+          <button
+            type="button"
+            onClick={() => irA("apps")}
+            className="text-chico font-semibold text-accion underline-offset-4 hover:underline"
+          >
             Ver todas las apps
           </button>
         }
       >
-        <div className="border-t border-filete pt-1">
-          {(apps.datos ?? []).slice(0, 5).map((a) => (
-            <Renglon key={a.id} concepto={a.nombre} cifra={bytes(a.ram)} />
+        <ul aria-label="Las 5 apps que más memoria usan" className="py-1">
+          {masMemoria.map((a) => (
+            <li key={a.id} className="grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)_4.5rem] items-center gap-4 py-2">
+              <span className="truncate">{a.nombre}</span>
+              <Capsula uso={(a.ram / mayor) * 100} />
+              <span className="text-right font-semibold whitespace-nowrap">{bytes(a.ram)}</span>
+            </li>
           ))}
-        </div>
-      </Seccion>
+        </ul>
+      </Panel>
     </>
+  );
+}
+
+/** Un acceso directo a otra pantalla, con el dato que la resume. */
+function Atajo({ alTocar, children }: { alTocar: () => void; children: ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={alTocar}
+      className="vidrio-fuerte inline-flex h-9 items-center gap-1.5 rounded-full pr-3 pl-4 text-chico font-semibold text-accion hover:border-accion"
+    >
+      {children}
+      <ChevronRight size={15} aria-hidden />
+    </button>
   );
 }
 

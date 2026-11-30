@@ -43,7 +43,8 @@ for pantalla in "${pantallas[@]}"; do
       else
         extra=(--blink-settings=preferredColorScheme=1)
       fi
-      "$chrome" --headless=new --disable-gpu --hide-scrollbars --no-first-run \
+      # Con «reducir movimiento» las cifras y los paneles ya están en su lugar final.
+      "$chrome" --headless=new --disable-gpu --hide-scrollbars --no-first-run --force-prefers-reduced-motion \
         --window-size="$tamano" --virtual-time-budget=2500 "${extra[@]}" \
         --screenshot="$archivo" "http://localhost:$puerto/#$pantalla" >/dev/null 2>&1
       echo "$archivo"
