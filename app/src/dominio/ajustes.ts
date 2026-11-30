@@ -1,6 +1,6 @@
 // Cómo se agrupan los ajustes de Windows y qué entra en «Aplicar lo recomendado».
 
-import type { Ajuste, Categoria } from "./tipos";
+import type { Ajuste, Categoria, EstadoAjuste } from "./tipos";
 
 export interface Grupo {
   categoria: Categoria;
@@ -36,4 +36,28 @@ export function recomendados(ajustes: Ajuste[], esAdmin: boolean): Ajuste[] {
 
 export function puedeCambiarse(a: Ajuste, esAdmin: boolean): boolean {
   return a.estado !== "noAplica" && (esAdmin || !a.requiereAdmin);
+}
+
+export type ControlAjuste = "interruptor" | "app" | "permiso" | "noDisponible";
+
+/**
+ * Qué ve la persona en cada ajuste. Lo que necesita administrador no es un
+ * interruptor gris sin explicación: es un aviso de permiso que dice por qué.
+ */
+export function controlDe(a: Ajuste, esAdmin: boolean): ControlAjuste {
+  if (a.estado === "noAplica") return "noDisponible";
+  if (a.requiereAdmin && !esAdmin) return "permiso";
+  return a.tipo === "app" ? "app" : "interruptor";
+}
+
+const TEXTO_ESTADO: Record<EstadoAjuste, string> = {
+  aplicado: "Aplicado",
+  noAplicado: "Sin aplicar",
+  parcial: "A medias",
+  noAplica: "No disponible",
+};
+
+/** El estado en palabras, al lado del control: el interruptor solo no alcanza. */
+export function textoEstado(estado: EstadoAjuste): string {
+  return TEXTO_ESTADO[estado];
 }

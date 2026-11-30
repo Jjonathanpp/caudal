@@ -5,6 +5,7 @@ export type CodigoError =
   | "requiereAdmin"
   | "noEncontrado"
   | "noSoportado"
+  | "noSeAplico"
   | "sistema"
   | "io"
   | "desconocido";

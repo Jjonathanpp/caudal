@@ -12,6 +12,10 @@ pub enum Error {
     NoEncontrado(String),
     #[error("Esta función solo está disponible en Windows.")]
     NoSoportado,
+    #[error(
+        "Windows no tomó el cambio: quedó como estaba. Puede que una configuración de tu PC (por ejemplo, de tu trabajo o tu escuela) lo esté bloqueando."
+    )]
+    NoSeAplico,
     #[error("No se pudo leer el estado de la PC: {0}")]
     Sistema(String),
     #[error("No se pudo completar la acción: {0}")]
@@ -27,6 +31,7 @@ impl Error {
             Error::RequiereAdmin => "requiereAdmin",
             Error::NoEncontrado(_) => "noEncontrado",
             Error::NoSoportado => "noSoportado",
+            Error::NoSeAplico => "noSeAplico",
             Error::Sistema(_) => "sistema",
             Error::Io(_) => "io",
         }
@@ -56,5 +61,6 @@ mod tests {
         assert_eq!(json["mensaje"], "Este cambio necesita permisos de administrador.");
         let json = serde_json::to_value(Error::Protegido("Explorador".into())).unwrap();
         assert_eq!(json["codigo"], "protegido");
+        assert_eq!(serde_json::to_value(Error::NoSeAplico).unwrap()["codigo"], "noSeAplico");
     }
 }
