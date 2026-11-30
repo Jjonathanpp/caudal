@@ -9,3 +9,6 @@ notas/.obsidian/workspace*.json
 # Impeccable: configuración local
 .impeccable/*.local.json
 app/.impeccable/*.local.json
+
+# Capturas de npm run capturas
+app/capturas/

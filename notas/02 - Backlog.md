@@ -1,7 +1,7 @@
 ---
 tipo: backlog
 creado: 2026-11-16
-actualizado: 2026-11-29
+actualizado: 2026-11-30
 ---
 
 # Backlog — Optimizador de PC
@@ -22,7 +22,7 @@ actualizado: 2026-11-29
 
 | Épica | Nombre | Prioridad | Estimado | Estado |
 |---|---|---|---|---|
-| EP-1 | Base del proyecto | Must | 14 h | 🟨 en curso |
+| EP-1 | Base del proyecto | Must | 17 h | 🟨 en curso |
 | EP-2 | Monitor del sistema | Must | 8 h | 🟨 falta medir en Windows |
 | EP-3 | Apps entendibles | Must | 14 h | 🟨 falta probar en Windows |
 | EP-4 | Programas de arranque | Must | 12 h | 🟨 falta probar en Windows |
@@ -51,6 +51,11 @@ actualizado: 2026-11-29
 - [ ] T-1.3.1 Instalar `crapper`, `dryer` y `mutator` (ver [[2026-11-29-arranque-del-codigo]]) y correrlos sobre `nucleo` y `src`. (1 h)
 - [ ] T-1.3.2 Sumar al CI los gates de ub-mode: CRAP < 10 y duplicación < 0,8. (2 h)
 - [ ] T-1.3.3 Proteger `main` en GitHub: PR obligatorio y CI en verde para mergear. (1 h)
+
+### US-1.4 — Como desarrollador, quiero enterarme rápido si algo se rompió, para iterar sin esperar al CI.
+- [x] T-1.4.1 CI en paralelo (el instalador no espera a los tests), sin correr cuando solo cambian notas o `.md`, y actions al día. (1 h) — 2026-11-30
+- [x] T-1.4.2 `npm run verificar`: lo mismo que el CI en la PC, incluido el chequeo del código de Windows con un `windres` falso. (1 h) — 2026-11-30
+- [x] T-1.4.3 `npm run capturas`: todas las pantallas en 1100×720 y 860×560, claro y oscuro, con datos de ejemplo. (1 h) — 2026-11-30
 
 ## EP-2 · Monitor del sistema (Must) — RF-01, RNF-02
 

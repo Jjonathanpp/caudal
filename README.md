@@ -45,20 +45,24 @@ cd app
 npm install
 npm run dev          # solo la interfaz, en el navegador, con datos de ejemplo (http://localhost:1420)
 npm run tauri dev    # la app de verdad (en Linux: procesos reales; arranque y limpieza vacíos)
-npm test             # tests del frontend
+npm run test:watch   # tests del frontend que se vuelven a correr al guardar
 cargo test -p nucleo # tests del núcleo
 ```
 
-Para chequear que el código de Windows compila desde Linux:
+Antes de pushear:
 
 ```bash
-rustup target add x86_64-pc-windows-gnu
-cargo clippy -p nucleo --target x86_64-pc-windows-gnu --all-targets -- -D warnings
+npm run verificar            # lo mismo que el CI, en ~15 s: tipos, tests, formato, clippy y el código de Windows
+npm run verificar -- rapido  # sin el chequeo de Windows
+npm run capturas             # capturas de todas las pantallas en app/capturas/ (1100×720 y 860×560, claro y oscuro)
+npm run capturas -- apps     # solo algunas pantallas
 ```
+
+`verificar` necesita el target de Windows (`rustup target add x86_64-pc-windows-gnu`); no hace falta mingw: usa un `windres` falso solo para el chequeo. `capturas` usa Google Chrome o Chromium.
 
 ## CI/CD
 
-- **CI** (`.github/workflows/ci.yml`), en cada push a cualquier rama (el PR muestra esos checks): tipos, tests y build del frontend; formato, clippy y tests del núcleo en Ubuntu **y Windows**; compilación de la app y del instalador en Windows, que queda como artefacto descargable.
+- **CI** (`.github/workflows/ci.yml`), en cada push a cualquier rama (el PR muestra esos checks): tipos, tests y build del frontend; formato, clippy y tests del núcleo en Ubuntu **y Windows**; compilación de la app y del instalador en Windows, que queda como artefacto descargable. Los tres jobs corren en paralelo, y un push que solo cambia notas o `.md` no lo dispara.
 - **Release** (`.github/workflows/release.yml`): al pushear un tag `vX.Y.Z` arma el instalador y crea un release en borrador.
 - **Dependabot** revisa las dependencias de Cargo, npm y Actions una vez por mes.
 
