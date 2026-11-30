@@ -3,9 +3,12 @@ node_modules/
 app/dist/
 app/target/
 
-# Obsidian: estado de la ventana de cada uno
-notas/.obsidian/workspace*.json
+# Notas de Obsidian: quedan solo en la PC, no van a GitHub
+notas/
 
 # Impeccable: configuración local
 .impeccable/*.local.json
 app/.impeccable/*.local.json
+
+# Capturas de npm run capturas
+app/capturas/
