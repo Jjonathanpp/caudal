@@ -27,7 +27,7 @@ app/
     ├── dominio/   Tipos (espejo de Rust), formato de números, sugerencias y errores: puro y testeado.
     ├── api.ts     Única puerta al backend. En un navegador común usa datos de ejemplo (demo.ts).
     ├── componentes/ y pantallas/
-notas/             Bóveda de Obsidian: requisitos, backlog, decisiones y registro de sesiones.
+notas/             Bóveda de Obsidian (requisitos, backlog, decisiones): es local, no está en el repo.
 ```
 
 El frontend y el backend se hablan con `invoke()` dentro del mismo programa: no hay red ni backend remoto.
@@ -62,7 +62,7 @@ npm run capturas -- apps     # solo algunas pantallas
 
 ## CI/CD
 
-- **CI** (`.github/workflows/ci.yml`), en cada push a cualquier rama (el PR muestra esos checks): tipos, tests y build del frontend; formato, clippy y tests del núcleo en Ubuntu **y Windows**; compilación de la app y del instalador en Windows, que queda como artefacto descargable. Los tres jobs corren en paralelo, y un push que solo cambia notas o `.md` no lo dispara.
+- **CI** (`.github/workflows/ci.yml`), en cada push a cualquier rama (el PR muestra esos checks): tipos, tests y build del frontend; formato, clippy y tests del núcleo en Ubuntu **y Windows**; compilación de la app y del instalador en Windows, que queda como artefacto descargable. Los tres jobs corren en paralelo, y un push que solo cambia archivos `.md` no lo dispara.
 - **Release** (`.github/workflows/release.yml`): al pushear un tag `vX.Y.Z` arma el instalador y crea un release en borrador.
 - **Dependabot** revisa las dependencias de Cargo, npm y Actions una vez por mes.
 

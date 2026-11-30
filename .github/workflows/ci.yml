@@ -1,12 +1,11 @@
 name: CI
 
 # Corre en cada push a cualquier rama: el PR muestra los checks del último commit.
-# Si el push solo cambia notas o textos (.md), no corre: no hay nada que compilar.
+# Si el push solo cambia textos (.md), no corre: no hay nada que compilar.
 on:
   push:
     branches: ["**"]
     paths-ignore:
-      - "notas/**"
       - "**/*.md"
   workflow_dispatch:
 
