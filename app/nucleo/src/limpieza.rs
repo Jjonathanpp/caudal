@@ -125,30 +125,21 @@ pub fn medir_carpeta(carpeta: &Path, antiguedad: Duration, ahora: SystemTime) ->
 /// enlaces) y después las subcarpetas que quedaron vacías. La carpeta raíz no
 /// se borra nunca.
 pub fn limpiar_carpeta(carpeta: &Path, antiguedad: Duration, ahora: SystemTime) -> ResultadoLimpieza {
-    let c = Contenido::de(carpeta, antiguedad, ahora);
-    let mut r = ResultadoLimpieza::default();
-    for (ruta, bytes) in c.viejos {
-        match fs::remove_file(&ruta) {
-            Ok(()) => {
-                r.bytes_liberados += bytes;
-                r.archivos_borrados += 1;
-            }
-            Err(_) => r.archivos_omitidos += 1,
-        }
-    }
-    // Las subcarpetas vienen de la más profunda a la menos profunda, así que
-    // una carpeta que se vacía al borrar sus hijas también se borra.
-    // `remove_dir` solo borra carpetas vacías: si queda algo adentro, falla y se deja.
-    for sub in c.subcarpetas {
-        let _ = fs::remove_dir(sub);
-    }
-    r
+    Contenido::de(carpeta, antiguedad, ahora).borrar()
+}
+
+/// ¿La carpeta que contiene `ruta`, con enlaces y junctions resueltos, sigue
+/// dentro de `raiz` (ya resuelta)? Se mira la carpeta y no el archivo: si el
+/// archivo mismo es un enlace, `remove_file` borra el enlace, no el destino.
+fn sigue_adentro(raiz: &Path, ruta: &Path) -> bool {
+    ruta.parent().and_then(|p| fs::canonicalize(p).ok()).is_some_and(|p| p.starts_with(raiz))
 }
 
 /// Lo que hay para limpiar dentro de una carpeta. Es el único recorrido del
 /// disco, así medir y limpiar no pueden decidir cosas distintas.
 #[derive(Default)]
 struct Contenido {
+    raiz: PathBuf,
     viejos: Vec<(PathBuf, u64)>,
     subcarpetas: Vec<PathBuf>,
 }
@@ -156,9 +147,39 @@ struct Contenido {
 impl Contenido {
     fn de(carpeta: &Path, antiguedad: Duration, ahora: SystemTime) -> Self {
         let limite = ahora.checked_sub(antiguedad).unwrap_or(UNIX_EPOCH);
-        let mut c = Contenido::default();
+        let mut c = Contenido { raiz: carpeta.to_path_buf(), ..Contenido::default() };
         c.explorar(carpeta, limite);
         c
+    }
+
+    /// Antes de borrar cada cosa vuelve a mirar dónde está de verdad: si otro
+    /// programa cambió una carpeta por un enlace después de medir, lo saltea.
+    fn borrar(self) -> ResultadoLimpieza {
+        let Ok(raiz) = fs::canonicalize(&self.raiz) else {
+            return ResultadoLimpieza { archivos_omitidos: self.viejos.len() as u64, ..Default::default() };
+        };
+        let adentro = |ruta: &Path| sigue_adentro(&raiz, ruta);
+        let mut r = ResultadoLimpieza::default();
+        for (ruta, bytes) in self.viejos {
+            if !adentro(&ruta) {
+                r.archivos_omitidos += 1;
+                continue;
+            }
+            match fs::remove_file(&ruta) {
+                Ok(()) => {
+                    r.bytes_liberados += bytes;
+                    r.archivos_borrados += 1;
+                }
+                Err(_) => r.archivos_omitidos += 1,
+            }
+        }
+        // Las subcarpetas vienen de la más profunda a la menos profunda, así que
+        // una carpeta que se vacía al borrar sus hijas también se borra.
+        // `remove_dir` solo borra carpetas vacías: si queda algo adentro, falla y se deja.
+        for sub in self.subcarpetas.into_iter().filter(|s| adentro(s)) {
+            let _ = fs::remove_dir(sub);
+        }
+        r
     }
 
     fn explorar(&mut self, carpeta: &Path, limite: SystemTime) {
@@ -261,5 +282,25 @@ mod tests {
         limpiar_carpeta(tmp.path(), ANTIGUEDAD_MINIMA, SystemTime::now());
 
         assert!(afuera.path().join("importante.doc").exists());
+    }
+
+    /// Ataque conocido en limpiadores: otro programa cambia una subcarpeta por
+    /// un enlace (en Windows, una junction) entre que se mide y se borra. Con la
+    /// app en modo administrador, borraría un archivo de otro lugar.
+    #[cfg(unix)]
+    #[test]
+    fn si_cambian_una_carpeta_por_un_enlace_despues_de_medir_no_borra_afuera() {
+        let afuera = tempfile::tempdir().unwrap();
+        archivo(afuera.path(), "importante.doc", 10, 48 * HORA);
+        let tmp = tempfile::tempdir().unwrap();
+        archivo(tmp.path(), "sub/importante.doc", 10, 48 * HORA);
+        let medido = Contenido::de(tmp.path(), ANTIGUEDAD_MINIMA, SystemTime::now());
+        fs::remove_dir_all(tmp.path().join("sub")).unwrap();
+        std::os::unix::fs::symlink(afuera.path(), tmp.path().join("sub")).unwrap();
+
+        let r = medido.borrar();
+
+        assert!(afuera.path().join("importante.doc").exists());
+        assert_eq!(r, ResultadoLimpieza { bytes_liberados: 0, archivos_borrados: 0, archivos_omitidos: 1 });
     }
 }
