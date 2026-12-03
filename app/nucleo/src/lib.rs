@@ -1,4 +1,4 @@
-//! Lógica del Optimizador de PC, independiente de la interfaz.
+//! Lógica de Caudal, independiente de la interfaz.
 //!
 //! Todo lo que se puede decidir sin tocar el sistema (clasificar, agrupar,
 //! interpretar valores del registro) es puro y tiene tests. El acceso a la API

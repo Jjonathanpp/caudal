@@ -80,5 +80,5 @@
   { "exe": "Cortana.exe", "nombre": "Cortana", "categoria": "sistema", "semaforo": "verde", "explicacion": "Asistente de voz de Microsoft." },
   { "exe": "GameBar.exe", "nombre": "Xbox Game Bar", "categoria": "juegos", "semaforo": "verde", "explicacion": "Superposición para juegos (Win + G)." },
   { "exe": "Code.exe", "nombre": "Visual Studio Code", "categoria": "otro", "semaforo": "amarillo", "explicacion": "Editor de código. Guardá tus archivos antes de cerrarlo." },
-  { "exe": "optimizador-pc.exe", "nombre": "Optimizador PC", "categoria": "sistema", "semaforo": "rojo", "explicacion": "Esta misma app." }
+  { "exe": "caudal.exe", "nombre": "Caudal", "categoria": "sistema", "semaforo": "rojo", "explicacion": "Esta misma app." }
 ]

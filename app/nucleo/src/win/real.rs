@@ -266,7 +266,8 @@ pub fn escribir(escrituras: &[Escritura]) -> Resultado<()> {
 fn powershell(comando: &str) -> Resultado<String> {
     use std::os::windows::process::CommandExt;
     const SIN_VENTANA: u32 = 0x0800_0000;
-    let salida = std::process::Command::new("powershell.exe")
+    let windows = std::env::var_os("SystemRoot").map_or_else(|| PathBuf::from(r"C:\Windows"), PathBuf::from);
+    let salida = std::process::Command::new(windows.join(r"System32\WindowsPowerShell\v1.0\powershell.exe"))
         .args(["-NoProfile", "-NonInteractive", "-Command", comando])
         .creation_flags(SIN_VENTANA)
         .output()?;
@@ -313,7 +314,7 @@ mod tests {
     use crate::arranque;
     use winreg::enums::KEY_SET_VALUE;
 
-    const PRUEBA: &str = "OptimizadorPC-Prueba";
+    const PRUEBA: &str = "Caudal-Prueba";
 
     /// Borra la entrada de prueba al terminar, aunque el test falle.
     struct BorrarAlTerminar;
@@ -351,7 +352,7 @@ mod tests {
 
     #[test]
     fn no_cambia_un_programa_que_no_existe() {
-        let r = cambiar_arranque(Origen::RegistroUsuario, "OptimizadorPC-NoExiste", false);
+        let r = cambiar_arranque(Origen::RegistroUsuario, "Caudal-NoExiste", false);
         assert!(matches!(r, Err(Error::NoEncontrado(_))));
     }
 
@@ -359,5 +360,10 @@ mod tests {
     fn lee_la_descripcion_de_un_exe_de_windows() {
         let cmd = PathBuf::from(std::env::var_os("SystemRoot").unwrap()).join(r"System32\cmd.exe");
         assert!(descripcion_del_exe(&cmd).is_some_and(|d| !d.is_empty()));
+    }
+
+    #[test]
+    fn powershell_responde_que_un_paquete_inexistente_no_esta_instalado() {
+        assert!(!app_instalada("Caudal.PaqueteQueNoExiste").unwrap());
     }
 }

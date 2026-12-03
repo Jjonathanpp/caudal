@@ -20,7 +20,7 @@ export const PANTALLAS: { id: Pantalla; nombre: string; icono: LucideIcon }[] = 
   { id: "windows", nombre: "Ajustes", icono: SlidersHorizontal },
 ];
 
-export const NOMBRE_APP = "Optimizador PC";
+export const NOMBRE_APP = "Caudal";
 
 interface ShellProps {
   actual: Pantalla;
@@ -101,13 +101,13 @@ function Navegacion({ actual, alElegir }: { actual: Pantalla; alElegir: (p: Pant
   );
 }
 
-/** Tres barras de consumo, la última plena: el mismo gesto que el historial. */
 function Marca() {
+  const corriente = (y: number) => `M3 ${y} C 6.2 ${y - 2.6}, 8.9 ${y - 2.6}, 11 ${y} S 15.8 ${y + 2.6}, 19 ${y}`;
   return (
-    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden className="text-petroleo">
-      <rect x="2" y="11" width="4.5" height="9" rx="2.25" fill="currentColor" opacity="0.4" />
-      <rect x="8.75" y="6" width="4.5" height="14" rx="2.25" fill="currentColor" opacity="0.4" />
-      <rect x="15.5" y="2" width="4.5" height="18" rx="2.25" fill="currentColor" />
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden fill="none" strokeWidth="2.4" strokeLinecap="round">
+      <path d={corriente(6)} className="stroke-petroleo" opacity="0.55" />
+      <path d={corriente(11)} className="stroke-accion" />
+      <path d={corriente(16)} className="stroke-petroleo" />
     </svg>
   );
 }
