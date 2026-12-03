@@ -101,7 +101,6 @@ function Navegacion({ actual, alElegir }: { actual: Pantalla; alElegir: (p: Pant
   );
 }
 
-/** Las tres corrientes del ícono de la app (`src-tauri/icons/caudal.svg`); la del medio, en cobalto. */
 function Marca() {
   const corriente = (y: number) => `M3 ${y} C 6.2 ${y - 2.6}, 8.9 ${y - 2.6}, 11 ${y} S 15.8 ${y + 2.6}, 19 ${y}`;
   return (

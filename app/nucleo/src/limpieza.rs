@@ -128,9 +128,6 @@ pub fn limpiar_carpeta(carpeta: &Path, antiguedad: Duration, ahora: SystemTime) 
     Contenido::de(carpeta, antiguedad, ahora).borrar()
 }
 
-/// ¿La carpeta que contiene `ruta`, con enlaces y junctions resueltos, sigue
-/// dentro de `raiz` (ya resuelta)? Se mira la carpeta y no el archivo: si el
-/// archivo mismo es un enlace, `remove_file` borra el enlace, no el destino.
 fn sigue_adentro(raiz: &Path, ruta: &Path) -> bool {
     ruta.parent().and_then(|p| fs::canonicalize(p).ok()).is_some_and(|p| p.starts_with(raiz))
 }
@@ -152,8 +149,6 @@ impl Contenido {
         c
     }
 
-    /// Antes de borrar cada cosa vuelve a mirar dónde está de verdad: si otro
-    /// programa cambió una carpeta por un enlace después de medir, lo saltea.
     fn borrar(self) -> ResultadoLimpieza {
         let Ok(raiz) = fs::canonicalize(&self.raiz) else {
             return ResultadoLimpieza { archivos_omitidos: self.viejos.len() as u64, ..Default::default() };
@@ -284,9 +279,6 @@ mod tests {
         assert!(afuera.path().join("importante.doc").exists());
     }
 
-    /// Ataque conocido en limpiadores: otro programa cambia una subcarpeta por
-    /// un enlace (en Windows, una junction) entre que se mide y se borra. Con la
-    /// app en modo administrador, borraría un archivo de otro lugar.
     #[cfg(unix)]
     #[test]
     fn si_cambian_una_carpeta_por_un_enlace_despues_de_medir_no_borra_afuera() {

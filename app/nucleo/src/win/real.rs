@@ -263,10 +263,6 @@ pub fn escribir(escrituras: &[Escritura]) -> Resultado<()> {
 
 /// Corre un comando de PowerShell sin abrir ventana. Solo se usa con nombres
 /// de paquete validados por `paquete_valido`.
-///
-/// Se llama por su ruta completa en System32: buscado por nombre, Windows
-/// primero mira la carpeta de la app, y ahí un `powershell.exe` ajeno podría
-/// correr con nuestros permisos.
 fn powershell(comando: &str) -> Resultado<String> {
     use std::os::windows::process::CommandExt;
     const SIN_VENTANA: u32 = 0x0800_0000;
