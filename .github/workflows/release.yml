@@ -32,7 +32,7 @@ jobs:
         with:
           projectPath: app
           tagName: ${{ github.ref_name }}
-          releaseName: Optimizador PC ${{ github.ref_name }}
+          releaseName: Caudal ${{ github.ref_name }}
           releaseBody: |
             Descargá el instalador `.exe` y abrilo.
 

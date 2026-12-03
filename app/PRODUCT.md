@@ -30,10 +30,10 @@ A diferencia de los «optimizadores» que asustan con «1.284 problemas» y vend
 - Fuera de alcance, decidido: servicios de Windows, «limpiador de registro», «liberador de RAM».
 - Sin telemetría. Español rioplatense neutro, sin jerga.
 - Datos del backend: ver `src/api.ts` (tipos) y el crate `nucleo`.
-- Pendiente: nombre definitivo (hoy «Optimizador PC», provisorio, en un solo lugar); cómo estimar el «impacto» de un programa de inicio.
+- Pendiente: cómo estimar el «impacto» de un programa de inicio.
 
 ## Brand Commitments
-- Nombre provisorio «Optimizador PC».
+- Nombre: **Caudal** (decidido el 2026-12-02): lo que pasa por tu PC, a la vista. Licencia MIT.
 - Voz: calma, honesta, sin asustar ni vender. Tutea con voseo («podés», «cerrá»). Nunca promete más de lo que hace.
 
 ## Evidence on Hand

@@ -248,7 +248,7 @@ mod tests {
     fn la_propia_app_y_sus_procesos_no_aparecen_nunca() {
         let apps = agrupar(
             [
-                proceso(100, "optimizador-pc.exe", 0.0, 50),
+                proceso(100, "caudal.exe", 0.0, 50),
                 hijo(101, "msedgewebview2.exe", 100, 80),
                 hijo(102, "msedgewebview2.exe", 101, 40),
                 proceso(5, "chrome.exe", 0.0, 10),

@@ -318,7 +318,7 @@ mod tests {
     use crate::arranque;
     use winreg::enums::KEY_SET_VALUE;
 
-    const PRUEBA: &str = "OptimizadorPC-Prueba";
+    const PRUEBA: &str = "Caudal-Prueba";
 
     /// Borra la entrada de prueba al terminar, aunque el test falle.
     struct BorrarAlTerminar;
@@ -356,7 +356,7 @@ mod tests {
 
     #[test]
     fn no_cambia_un_programa_que_no_existe() {
-        let r = cambiar_arranque(Origen::RegistroUsuario, "OptimizadorPC-NoExiste", false);
+        let r = cambiar_arranque(Origen::RegistroUsuario, "Caudal-NoExiste", false);
         assert!(matches!(r, Err(Error::NoEncontrado(_))));
     }
 

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Ícono de Caudal: tres corrientes sobre petróleo. Fuente de todos los PNG/ICO
+       (exportar a PNG de 1024 px y correr `npx tauri icon` con ese PNG). -->
+  <defs>
+    <linearGradient id="fondo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1f5b6a"/>
+      <stop offset="1" stop-color="#0b2a36"/>
+    </linearGradient>
+  </defs>
+  <rect x="64" y="64" width="896" height="896" rx="216" fill="url(#fondo)"/>
+  <g fill="none" stroke-linecap="round" stroke-width="72">
+    <path d="M232 372 C 352 292, 452 292, 512 372 S 672 452, 792 372" stroke="#bae8ee" stroke-opacity="0.55"/>
+    <path d="M232 532 C 352 452, 452 452, 512 532 S 672 612, 792 532" stroke="#7c9dff"/>
+    <path d="M232 692 C 352 612, 452 612, 512 692 S 672 772, 792 692" stroke="#bae8ee" stroke-opacity="0.85"/>
+  </g>
+</svg>

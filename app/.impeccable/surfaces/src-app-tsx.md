@@ -5,7 +5,7 @@ primary_target: "src/App.tsx"
 related_targets: []
 ---
 
-# App: Optimizador PC (todas las pantallas)
+# App: Caudal (todas las pantallas)
 
 Mode: Operate. Ventana de escritorio Tauri (WebView2), 860×560 mínimo, 1100×720 típico, claro/oscuro según Windows.
 
