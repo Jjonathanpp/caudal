@@ -3,6 +3,7 @@
 use crate::{
     Error, Resultado,
     catalogo::{self, Semaforo},
+    paquetes,
 };
 use serde::Serialize;
 use std::{
@@ -42,6 +43,7 @@ pub struct App {
     pub procesos: u32,
     pub cpu: f32,
     pub ram: u64,
+    pub identidad: String,
     #[serde(skip)]
     pub pids: Vec<u32>,
 }
@@ -117,6 +119,7 @@ fn nueva_app(id: &str, p: &Proceso, descripcion: &mut impl FnMut(&Path) -> Optio
         procesos: 0,
         cpu: 0.0,
         ram: 0,
+        identidad: paquetes::identidad(&p.exe, p.ruta.as_deref().and_then(Path::to_str)),
         pids: Vec::new(),
     }
 }
@@ -278,5 +281,18 @@ mod tests {
             sin_descripcion,
         );
         assert_eq!(apps.len(), 1);
+    }
+
+    #[test]
+    fn una_app_de_la_store_se_identifica_por_la_familia_de_su_paquete() {
+        let telefono = Proceso {
+            ruta: Some(PathBuf::from(
+                r"C:\Program Files\WindowsApps\Microsoft.YourPhone_1.24092.123.0_x64__8wekyb3d8bbwe\PhoneExperienceHost.exe",
+            )),
+            ..proceso(7, "PhoneExperienceHost.exe", 0.0, 10)
+        };
+        let apps = agrupar([telefono, proceso(8, "Discord.exe", 0.0, 5)], NINGUNO, sin_descripcion);
+        let identidades: Vec<_> = apps.iter().map(|a| a.identidad.as_str()).collect();
+        assert_eq!(identidades, ["microsoft.yourphone_8wekyb3d8bbwe", "discord.exe"]);
     }
 }

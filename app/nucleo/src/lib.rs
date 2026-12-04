@@ -9,6 +9,7 @@ pub mod arranque;
 pub mod catalogo;
 pub mod error;
 pub mod limpieza;
+pub mod paquetes;
 pub mod procesos;
 pub mod sistema;
 pub(crate) mod win;

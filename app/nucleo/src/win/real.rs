@@ -4,7 +4,10 @@
 use crate::{
     Error, Resultado,
     ajustes::{Escritura, Raiz, paquete_valido},
-    arranque::{Origen, ProgramaInicio, esta_habilitado, valor_aprobado},
+    arranque::{
+        Origen, ProgramaInicio, esta_habilitado, nuevo_estado_de_tarea, separar_tarea, tarea_activa,
+        valor_aprobado,
+    },
     limpieza::Medicion,
 };
 use std::{fs, io, path::Path, path::PathBuf, time::SystemTime};
@@ -26,7 +29,7 @@ use windows::{
 };
 use winreg::{
     RegKey, RegValue,
-    enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, RegType::REG_BINARY},
+    enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE, RegType::REG_BINARY},
 };
 
 // ---------------------------------------------------------------- procesos
@@ -99,6 +102,8 @@ pub fn pedir_cierre(pids: &[u32]) -> bool {
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const RUN32: &str = r"Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Run";
 const APROBADO: &str = r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved";
+const TAREAS_DE_APPS: &str =
+    r"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData";
 
 enum Fuente {
     Registro(&'static str),
@@ -106,13 +111,13 @@ enum Fuente {
 }
 
 /// Dónde se lee cada origen y dónde guarda Windows si está habilitado.
-fn ubicacion(origen: Origen) -> (RegKey, Fuente, &'static str) {
+fn ubicacion(origen: Origen) -> Option<(RegKey, Fuente, &'static str)> {
     let hkcu = RegKey::predef(HKEY_CURRENT_USER);
     let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
     let carpeta = |var: &str, resto: &str| {
         Fuente::Carpeta(PathBuf::from(std::env::var_os(var).unwrap_or_default()).join(resto))
     };
-    match origen {
+    Some(match origen {
         Origen::RegistroUsuario => (hkcu, Fuente::Registro(RUN), "Run"),
         Origen::RegistroEquipo => (hklm, Fuente::Registro(RUN), "Run"),
         Origen::RegistroEquipo32 => (hklm, Fuente::Registro(RUN32), "Run32"),
@@ -122,7 +127,8 @@ fn ubicacion(origen: Origen) -> (RegKey, Fuente, &'static str) {
         Origen::CarpetaEquipo => {
             (hklm, carpeta("ProgramData", r"Microsoft\Windows\Start Menu\Programs\StartUp"), "StartupFolder")
         }
-    }
+        Origen::TareaDeApp => return None,
+    })
 }
 
 /// `(nombre del valor o archivo, comando)` de un origen.
@@ -153,8 +159,8 @@ fn entradas(raiz: &RegKey, fuente: &Fuente) -> Vec<(String, String)> {
 
 pub fn listar_arranque() -> Resultado<Vec<ProgramaInicio>> {
     let mut programas = Vec::new();
-    for origen in Origen::TODOS {
-        let (raiz, fuente, sub) = ubicacion(origen);
+    for origen in Origen::CLASICOS {
+        let Some((raiz, fuente, sub)) = ubicacion(origen) else { continue };
         let aprobados = raiz.open_subkey(format!(r"{APROBADO}\{sub}")).ok();
         for (valor, comando) in entradas(&raiz, &fuente) {
             let bytes = aprobados.as_ref().and_then(|k| k.get_raw_value(&valor).ok());
@@ -162,13 +168,47 @@ pub fn listar_arranque() -> Resultado<Vec<ProgramaInicio>> {
             programas.push(ProgramaInicio::nuevo(origen, &valor, &comando, habilitado));
         }
     }
+    for (familia, tarea, estado) in tareas_de_apps() {
+        programas.push(ProgramaInicio::de_tarea(&familia, &tarea, tarea_activa(estado)));
+    }
     Ok(programas)
+}
+
+fn tareas_de_apps() -> Vec<(String, String, u32)> {
+    let Ok(raiz) = RegKey::predef(HKEY_CURRENT_USER).open_subkey(TAREAS_DE_APPS) else { return Vec::new() };
+    let mut tareas = Vec::new();
+    for familia in raiz.enum_keys().flatten() {
+        let Ok(clave) = raiz.open_subkey(&familia) else { continue };
+        for tarea in clave.enum_keys().flatten() {
+            if let Some(estado) =
+                clave.open_subkey(&tarea).ok().and_then(|t| t.get_value::<u32, _>("State").ok())
+            {
+                tareas.push((familia.clone(), tarea, estado));
+            }
+        }
+    }
+    tareas
+}
+
+fn cambiar_tarea(valor: &str, habilitar: bool) -> Resultado<()> {
+    let no_encontrada = || Error::NoEncontrado(valor.to_string());
+    let (familia, tarea) = separar_tarea(valor).ok_or_else(no_encontrada)?;
+    let clave = RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey_with_flags(format!(r"{TAREAS_DE_APPS}\{familia}\{tarea}"), KEY_READ | KEY_WRITE)
+        .map_err(|_| no_encontrada())?;
+    let actual: u32 = clave.get_value("State").map_err(|_| no_encontrada())?;
+    let nuevo = nuevo_estado_de_tarea(actual, habilitar)?;
+    clave.set_value("State", &nuevo).map_err(error_de_registro)?;
+    match clave.get_value::<u32, _>("State") {
+        Ok(leido) if leido == nuevo => Ok(()),
+        _ => Err(Error::NoSeAplico),
+    }
 }
 
 /// Habilita o deshabilita igual que el Administrador de tareas: no borra la
 /// entrada, solo marca su estado en `StartupApproved`. Es reversible.
 pub fn cambiar_arranque(origen: Origen, valor: &str, habilitar: bool) -> Resultado<()> {
-    let (raiz, fuente, sub) = ubicacion(origen);
+    let Some((raiz, fuente, sub)) = ubicacion(origen) else { return cambiar_tarea(valor, habilitar) };
     if !entradas(&raiz, &fuente).iter().any(|(v, _)| v == valor) {
         return Err(Error::NoEncontrado(valor.to_string()));
     }
@@ -348,6 +388,56 @@ mod tests {
 
         cambiar_arranque(Origen::RegistroUsuario, PRUEBA, true).unwrap();
         assert!(programa_de_prueba().unwrap().habilitado);
+    }
+
+    const FAMILIA_DE_PRUEBA: &str = "Caudal.Prueba_caudal0000000";
+    const TAREA_DE_PRUEBA: &str = "TareaDePrueba";
+
+    struct BorrarTareaAlTerminar;
+
+    impl Drop for BorrarTareaAlTerminar {
+        fn drop(&mut self) {
+            if let Ok(raiz) =
+                RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(TAREAS_DE_APPS, KEY_WRITE)
+            {
+                let _ = raiz.delete_subkey_all(FAMILIA_DE_PRUEBA);
+            }
+        }
+    }
+
+    fn tarea_de_prueba() -> Option<ProgramaInicio> {
+        let id = arranque::id(Origen::TareaDeApp, &format!(r"{FAMILIA_DE_PRUEBA}\{TAREA_DE_PRUEBA}"));
+        listar_arranque().unwrap().into_iter().find(|p| p.id == id)
+    }
+
+    #[test]
+    fn desactivar_y_reactivar_la_tarea_de_inicio_de_una_app_de_la_store_en_el_registro_real() {
+        let _borrar = BorrarTareaAlTerminar;
+        let (clave, _) = RegKey::predef(HKEY_CURRENT_USER)
+            .create_subkey(format!(r"{TAREAS_DE_APPS}\{FAMILIA_DE_PRUEBA}\{TAREA_DE_PRUEBA}"))
+            .unwrap();
+        clave.set_value("State", &2u32).unwrap();
+        let tarea = tarea_de_prueba().unwrap();
+        assert!(tarea.habilitado);
+        assert!(!tarea.requiere_admin);
+
+        let valor = format!(r"{FAMILIA_DE_PRUEBA}\{TAREA_DE_PRUEBA}");
+        cambiar_arranque(Origen::TareaDeApp, &valor, false).unwrap();
+        assert!(!tarea_de_prueba().unwrap().habilitado);
+        assert_eq!(clave.get_value::<u32, _>("State").unwrap(), 1);
+
+        cambiar_arranque(Origen::TareaDeApp, &valor, true).unwrap();
+        assert!(tarea_de_prueba().unwrap().habilitado);
+
+        clave.set_value("State", &3u32).unwrap();
+        assert!(matches!(cambiar_arranque(Origen::TareaDeApp, &valor, true), Err(Error::NoSeAplico)));
+        assert_eq!(clave.get_value::<u32, _>("State").unwrap(), 3);
+    }
+
+    #[test]
+    fn no_cambia_una_tarea_que_no_existe() {
+        let r = cambiar_arranque(Origen::TareaDeApp, r"Caudal.NoExiste_x\Tarea", false);
+        assert!(matches!(r, Err(Error::NoEncontrado(_))));
     }
 
     #[test]

@@ -26,10 +26,11 @@ pub enum Origen {
     CarpetaUsuario,
     /// Carpeta *Inicio* común a todos los usuarios.
     CarpetaEquipo,
+    TareaDeApp,
 }
 
 impl Origen {
-    pub const TODOS: [Origen; 5] = [
+    pub const CLASICOS: [Origen; 5] = [
         Origen::RegistroUsuario,
         Origen::RegistroEquipo,
         Origen::RegistroEquipo32,
@@ -37,9 +38,18 @@ impl Origen {
         Origen::CarpetaEquipo,
     ];
 
+    const TODOS: [Origen; 6] = [
+        Origen::RegistroUsuario,
+        Origen::RegistroEquipo,
+        Origen::RegistroEquipo32,
+        Origen::CarpetaUsuario,
+        Origen::CarpetaEquipo,
+        Origen::TareaDeApp,
+    ];
+
     /// Cambiar un programa de todos los usuarios necesita administrador.
     pub fn requiere_admin(self) -> bool {
-        !matches!(self, Origen::RegistroUsuario | Origen::CarpetaUsuario)
+        !matches!(self, Origen::RegistroUsuario | Origen::CarpetaUsuario | Origen::TareaDeApp)
     }
 
     fn clave(self) -> &'static str {
@@ -49,6 +59,7 @@ impl Origen {
             Origen::RegistroEquipo32 => "r32",
             Origen::CarpetaUsuario => "cu",
             Origen::CarpetaEquipo => "ce",
+            Origen::TareaDeApp => "ta",
         }
     }
 
@@ -70,6 +81,7 @@ pub struct ProgramaInicio {
     pub categoria: String,
     pub explicacion: String,
     pub semaforo: Semaforo,
+    pub identidad: Option<String>,
 }
 
 impl ProgramaInicio {
@@ -96,8 +108,51 @@ impl ProgramaInicio {
                 "Lo agregó un programa que instalaste. Desactivarlo no lo borra.".into()
             },
             semaforo,
+            identidad: exe.filter(|e| e.to_ascii_lowercase().ends_with(".exe")).map(|e| e.to_lowercase()),
         }
     }
+
+    pub fn de_tarea(familia: &str, tarea: &str, habilitado: bool) -> Self {
+        let c = catalogo::clasificar_paquete(familia);
+        ProgramaInicio {
+            id: id(Origen::TareaDeApp, &format!("{familia}\\{tarea}")),
+            nombre: c.nombre.unwrap_or_else(|| nombre_de_paquete(familia)),
+            comando: familia.to_string(),
+            origen: Origen::TareaDeApp,
+            habilitado,
+            requiere_admin: Origen::TareaDeApp.requiere_admin(),
+            categoria: c.categoria,
+            explicacion: c.explicacion,
+            semaforo: c.semaforo,
+            identidad: Some(familia.to_lowercase()),
+        }
+    }
+}
+
+fn nombre_de_paquete(familia: &str) -> String {
+    let nombre = familia.split('_').next().unwrap_or(familia);
+    nombre.rsplit('.').next().unwrap_or(nombre).to_string()
+}
+
+const TAREA_APAGADA_POR_EL_USUARIO: u32 = 1;
+const TAREA_ACTIVA: u32 = 2;
+const TAREA_APAGADA_POR_DIRECTIVA: u32 = 3;
+const TAREA_ACTIVA_POR_DIRECTIVA: u32 = 4;
+
+pub fn tarea_activa(estado: u32) -> bool {
+    matches!(estado, TAREA_ACTIVA | TAREA_ACTIVA_POR_DIRECTIVA)
+}
+
+pub fn nuevo_estado_de_tarea(actual: u32, habilitar: bool) -> Resultado<u32> {
+    if matches!(actual, TAREA_APAGADA_POR_DIRECTIVA | TAREA_ACTIVA_POR_DIRECTIVA) {
+        return Err(Error::NoSeAplico);
+    }
+    Ok(if habilitar { TAREA_ACTIVA } else { TAREA_APAGADA_POR_EL_USUARIO })
+}
+
+pub fn separar_tarea(valor: &str) -> Option<(&str, &str)> {
+    let (familia, tarea) = valor.split_once('\\')?;
+    (!familia.is_empty() && !tarea.is_empty()).then_some((familia, tarea))
 }
 
 /// Todos los programas que arrancan con Windows (vacío fuera de Windows).
@@ -247,5 +302,83 @@ mod tests {
         assert_eq!(p.semaforo, Semaforo::Amarillo);
         assert!(p.requiere_admin);
         assert!(!p.habilitado);
+    }
+
+    #[test]
+    fn una_tarea_de_la_store_esta_activa_solo_con_estado_2_o_4() {
+        assert!(tarea_activa(2));
+        assert!(tarea_activa(4));
+        for apagada in [0, 1, 3, 7] {
+            assert!(!tarea_activa(apagada), "{apagada}");
+        }
+    }
+
+    #[test]
+    fn desactivar_una_tarea_escribe_lo_mismo_que_configuracion() {
+        assert_eq!(nuevo_estado_de_tarea(2, false).unwrap(), 1);
+        assert_eq!(nuevo_estado_de_tarea(1, true).unwrap(), 2);
+        assert_eq!(nuevo_estado_de_tarea(0, true).unwrap(), 2);
+    }
+
+    #[test]
+    fn una_tarea_manejada_por_una_directiva_no_se_toca() {
+        for directiva in [3, 4] {
+            assert!(matches!(nuevo_estado_de_tarea(directiva, false), Err(Error::NoSeAplico)));
+            assert!(matches!(nuevo_estado_de_tarea(directiva, true), Err(Error::NoSeAplico)));
+        }
+    }
+
+    #[test]
+    fn una_tarea_de_la_store_conocida_usa_el_catalogo_y_no_pide_admin() {
+        let p = ProgramaInicio::de_tarea("Microsoft.YourPhone_8wekyb3d8bbwe", "PhoneLinkStartup", true);
+        assert_eq!(p.nombre, "Vincular a tu teléfono");
+        assert_eq!(p.origen, Origen::TareaDeApp);
+        assert_eq!(p.identidad.as_deref(), Some("microsoft.yourphone_8wekyb3d8bbwe"));
+        assert!(!p.requiere_admin);
+        assert!(p.habilitado);
+        assert_eq!(
+            separar_id(&p.id),
+            Some((Origen::TareaDeApp, r"Microsoft.YourPhone_8wekyb3d8bbwe\PhoneLinkStartup"))
+        );
+    }
+
+    #[test]
+    fn una_tarea_de_la_store_desconocida_se_llama_como_su_paquete() {
+        let p = ProgramaInicio::de_tarea("Fabricante.AppRara_abc123", "Inicio", false);
+        assert_eq!(p.nombre, "AppRara");
+        assert_eq!(p.semaforo, Semaforo::Amarillo);
+    }
+
+    #[test]
+    fn el_valor_de_una_tarea_se_separa_en_familia_y_tarea() {
+        assert_eq!(
+            separar_tarea(r"Microsoft.YourPhone_8wekyb3d8bbwe\Tarea"),
+            Some(("Microsoft.YourPhone_8wekyb3d8bbwe", "Tarea"))
+        );
+        assert_eq!(separar_tarea("sin-barra"), None);
+        assert_eq!(separar_tarea(r"\Tarea"), None);
+        assert_eq!(separar_tarea(r"Familia\"), None);
+    }
+
+    #[test]
+    fn un_programa_comun_se_identifica_por_su_exe() {
+        let p = ProgramaInicio::nuevo(
+            Origen::RegistroUsuario,
+            "Discord",
+            r#""C:\Discord\Discord.exe" --start"#,
+            true,
+        );
+        assert_eq!(p.identidad.as_deref(), Some("discord.exe"));
+    }
+
+    #[test]
+    fn un_acceso_directo_no_tiene_identidad_porque_no_se_sabe_que_abre() {
+        let p = ProgramaInicio::nuevo(
+            Origen::CarpetaUsuario,
+            "Notas.lnk",
+            r"C:\Users\ana\Startup\Notas.lnk",
+            true,
+        );
+        assert_eq!(p.identidad, None);
     }
 }
