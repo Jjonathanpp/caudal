@@ -203,10 +203,11 @@ On Linux the app builds and shows real processes, but startup, cleanup and setti
 ## Quality and CI
 
 - **Tests:** 51 in the core and 48 in the UI, plus Windows-only tests that run against the real registry and API (disabling a startup program, applying and undoing a setting). Logic is written test-first.
-- **CI** ([`ci.yml`](.github/workflows/ci.yml)) runs on every push, as three parallel jobs:
+- **CI** ([`ci.yml`](.github/workflows/ci.yml)) runs on every push, as four parallel jobs:
   1. UI: types, tests and build;
   2. core on **Ubuntu and Windows**: formatting, clippy and tests;
-  3. the Windows installer, kept as a downloadable artifact.
+  3. clippy for the whole app on Windows;
+  4. the Windows installer, built without LTO to keep it fast, kept as a downloadable artifact. The Rust cache is only saved on `main`.
 - **Release** ([`release.yml`](.github/workflows/release.yml)): a `vX.Y.Z` tag (matching the version in `app/package.json`) builds the installer, signs the update and creates a draft release. Once it's published, installed copies offer «Actualizar» on their own.
 - **Locally:** `npm run verificar` runs the same checks as CI (about 15 s with cache), including clippy cross-compiling for Windows from Linux. `npm run capturas` screenshots every screen in light and dark.
 
