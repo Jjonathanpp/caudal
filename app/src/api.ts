@@ -1,9 +1,14 @@
 // Única puerta al backend. Dentro de la app usa los comandos de Tauri; en un
 // navegador común (para diseñar la interfaz) usa datos de ejemplo.
 
+import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { relaunch } from "@tauri-apps/plugin-process";
+import { check } from "@tauri-apps/plugin-updater";
+import { version as versionDelPaquete } from "../package.json";
 import * as demo from "./demo";
+import type { Actualizacion } from "./dominio/actualizacion";
 import type {
   Ajuste,
   App,
@@ -42,3 +47,19 @@ export function escucharEstado(alRecibir: (e: EstadoSistema) => void): () => voi
   const pendiente = listen<EstadoSistema>("estado-sistema", (e) => alRecibir(e.payload));
   return () => void pendiente.then((dejar) => dejar());
 }
+
+export const actualizador = {
+  versionActual: (): Promise<string> => (esDemo ? Promise.resolve(versionDelPaquete) : getVersion()),
+  buscar: async (): Promise<Actualizacion | null> => {
+    if (esDemo) return null;
+    const nueva = await check();
+    if (!nueva) return null;
+    return {
+      version: nueva.version,
+      instalar: async (alProgresar) => {
+        await nueva.downloadAndInstall(alProgresar);
+        await relaunch();
+      },
+    };
+  },
+};

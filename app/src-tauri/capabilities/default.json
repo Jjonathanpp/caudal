@@ -1,7 +1,7 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "Permisos de la ventana principal: solo los básicos de Tauri (eventos y comandos propios).",
+  "description": "Permisos de la ventana principal: los básicos de Tauri, buscar e instalar actualizaciones y reiniciar la app después.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": ["core:default", "updater:default", "process:allow-restart"]
 }
