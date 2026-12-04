@@ -198,10 +198,11 @@ En Linux, la app compila y muestra procesos reales, pero arranque, limpieza y aj
 ## Calidad y CI
 
 - **Tests:** 51 en el núcleo y 48 en la interfaz, más los que corren solo en Windows contra el registro y la API reales (desactivar un programa de inicio, aplicar y deshacer un ajuste). La lógica se escribe con TDD: primero el test que falla.
-- **CI** ([`ci.yml`](.github/workflows/ci.yml)), en cada push y en tres jobs en paralelo:
+- **CI** ([`ci.yml`](.github/workflows/ci.yml)), en cada push y en cuatro jobs en paralelo:
   1. la interfaz: tipos, tests y build;
   2. el núcleo en **Ubuntu y Windows**: formato, clippy y tests;
-  3. el instalador en Windows, que queda como artefacto descargable.
+  3. clippy de toda la app en Windows;
+  4. el instalador en Windows, sin LTO para que tarde menos, que queda como artefacto descargable. El caché de Rust se guarda solo en `main`.
 - **Release** ([`release.yml`](.github/workflows/release.yml)): un tag `vX.Y.Z` (igual a la versión de `app/package.json`) arma el instalador, firma la actualización y crea el release en borrador. Cuando se publica, las apps ya instaladas ofrecen «Actualizar» solas.
 - **En local:** `npm run verificar` corre lo mismo que el CI (unos 15 s con caché), incluido clippy compilando para Windows desde Linux. `npm run capturas` saca todas las pantallas en claro y oscuro.
 

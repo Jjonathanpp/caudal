@@ -53,6 +53,7 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: app
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # Formato y clippy en Linux; en Windows clippy ya corre sobre toda la app
       # en el job del instalador.
       - name: Formato
@@ -64,8 +65,8 @@ jobs:
       # En Windows corren también los tests contra la API real del sistema.
       - run: cargo test -p nucleo
 
-  app-windows:
-    name: App e instalador para Windows
+  clippy-windows:
+    name: Clippy de la app en Windows
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -80,17 +81,33 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: app
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: npm ci
       - run: npm run build
       - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  app-windows:
+    name: App e instalador para Windows
+    runs-on: windows-latest
+    env:
+      CARGO_PROFILE_RELEASE_LTO: "false"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: app
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: npm ci
       - name: Instalador sin firmar actualizaciones (la clave solo está en el release)
         shell: bash
         run: npx tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
-      - name: Tamaño del instalador (RNF-01)
-        shell: pwsh
-        run: |
-          Get-ChildItem target/release/bundle/nsis -Filter *.exe |
-            ForEach-Object { "{0}: {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
       - uses: actions/upload-artifact@v7
         with:
           name: instalador-windows

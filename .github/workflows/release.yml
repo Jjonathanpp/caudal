@@ -45,3 +45,8 @@ jobs:
             tocá «Más información» y después «Ejecutar de todas formas».
           releaseDraft: true
           prerelease: false
+      - name: Tamaño del instalador (RNF-01)
+        shell: pwsh
+        run: |
+          Get-ChildItem app/target/release/bundle/nsis -Filter *.exe |
+            ForEach-Object { "{0}: {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
