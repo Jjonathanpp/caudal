@@ -55,8 +55,8 @@ Most "PC optimizers" scare people with "1,284 problems found" and sell cleanups 
 | Screen | What it solves |
 |---|---|
 | **Overview** | Whether the PC is calm or under load, in one sentence. Live CPU, memory and disk, the last minute of CPU usage, and up to three concrete suggestions. |
-| **Open apps** | Apps are grouped by program, so Chrome's 30 processes show up as one row. Each one has its real name, an explanation and a traffic light: 🟢 safe to close, 🟡 depends on you, 🔴 part of Windows and off limits. Closing first asks the app politely, like clicking its X. |
-| **Startup** | Programs that start with Windows. They're disabled the same way Task Manager does it: nothing is deleted, and Windows shows the change too. |
+| **Open apps** | Apps are grouped by program, so Chrome's 30 processes show up as one row. Each one has its real name, an explanation and a traffic light: 🟢 safe to close, 🟡 depends on you, 🔴 part of Windows and off limits. Closing first asks the app politely, like clicking its X. If the app starts with Windows, it says so and offers «Cerrar y que no vuelva» (close and keep it from coming back). |
+| **Startup** | Programs that start with Windows, Microsoft Store apps included (like Phone Link). They're disabled the same way Task Manager does it: nothing is deleted, and Windows shows the change too. |
 | **Cleanup** | Temporary files older than a day and the Recycle Bin, showing up front how much space will be freed. |
 | **Windows settings** | Turn off what Windows runs in the background: Copilot, Recall, Widgets, Edge running in the background, background game recording, telemetry, the advertising ID, suggestions and Delivery Optimization. Each setting explains what it changes and shows its real state. |
 

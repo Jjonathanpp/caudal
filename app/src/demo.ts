@@ -15,7 +15,7 @@ const MB = 1024 ** 2;
 const GB = 1024 ** 3;
 
 function app(id: string, nombre: string, semaforo: App["semaforo"], ram: number, cpu: number, procesos: number, explicacion: string, categoria: string): App {
-  return { id, nombre, exe: id, ruta: null, categoria, explicacion, siSeCierra: SI_SE_CIERRA[id] ?? null, semaforo, procesos, cpu, ram };
+  return { id, nombre, exe: id, ruta: null, categoria, explicacion, siSeCierra: SI_SE_CIERRA[id] ?? null, semaforo, procesos, cpu, ram, identidad: id };
 }
 
 const SI_SE_CIERRA: Record<string, string> = {
@@ -24,6 +24,8 @@ const SI_SE_CIERRA: Record<string, string> = {
   "svchost.exe": "Pueden dejar de andar internet, el sonido, la impresora o las actualizaciones, según el servicio.",
   "dwm.exe": "La pantalla parpadea y queda en negro hasta que Windows lo vuelve a abrir.",
 };
+
+const TELEFONO = "microsoft.yourphone_8wekyb3d8bbwe";
 
 let apps: App[] = [
   app("chrome.exe", "Google Chrome", "verde", 1.9 * GB, 6.2, 24, "Navegador web. Cada pestaña suma memoria: cerrá las que no uses.", "navegador"),
@@ -34,22 +36,27 @@ let apps: App[] = [
   app("explorer.exe", "Explorador de Windows", "rojo", 160 * MB, 0.4, 1, "La barra de tareas, el menú Inicio y las carpetas.", "sistema"),
   app("winword.exe", "Microsoft Word", "amarillo", 150 * MB, 0.1, 1, "Procesador de textos. Guardá tu trabajo antes de cerrarlo.", "oficina"),
   app("discord.exe", "Discord", "verde", 140 * MB, 0.3, 4, "Chat y llamadas de voz. Arranca solo con Windows si no lo desactivás.", "comunicacion"),
+  {
+    ...app("phoneexperiencehost.exe", "Vincular a tu teléfono", "verde", 120 * MB, 0.5, 2, "Conecta tu celular con la PC. Si no lo usás, podés cerrarlo.", "comunicacion"),
+    identidad: TELEFONO,
+  },
   app("svchost.exe", "Servicio de Windows", "rojo", 640 * MB, 1.1, 78, "Ejecuta servicios de Windows. Es normal que aparezca muchas veces.", "sistema"),
   app("dwm.exe", "Escritorio de Windows", "rojo", 95 * MB, 1.2, 1, "Dibuja las ventanas y efectos en pantalla.", "sistema"),
 ];
 
 let arranque: ProgramaInicio[] = [
-  inicio("ru|Spotify", "Spotify", "registroUsuario", true, "verde", "Música. No necesita arrancar con Windows."),
-  inicio("ru|OneDrive", "OneDrive", "registroUsuario", true, "amarillo", "Sincroniza tus archivos con la nube de Microsoft. Si no lo usás, podés desactivarlo al inicio."),
-  inicio("ru|Discord", "Discord", "registroUsuario", true, "verde", "Chat y llamadas de voz. Arranca solo con Windows si no lo desactivás."),
-  inicio("re|SecurityHealth", "Ícono de Seguridad de Windows", "registroEquipo", true, "rojo", "El escudito de la barra de tareas."),
+  inicio("ru|Spotify", "Spotify", "registroUsuario", true, "verde", "Música. No necesita arrancar con Windows.", "spotify.exe"),
+  inicio("ru|OneDrive", "OneDrive", "registroUsuario", true, "amarillo", "Sincroniza tus archivos con la nube de Microsoft. Si no lo usás, podés desactivarlo al inicio.", "onedrive.exe"),
+  inicio("ru|Discord", "Discord", "registroUsuario", true, "verde", "Chat y llamadas de voz. Arranca solo con Windows si no lo desactivás.", "discord.exe"),
+  inicio("ta|Microsoft.YourPhone_8wekyb3d8bbwe\\PhoneLinkStartup", "Vincular a tu teléfono", "tareaDeApp", true, "verde", "Conecta tu celular con la PC. Si no lo usás, no hace falta que arranque.", TELEFONO),
+  inicio("re|SecurityHealth", "Ícono de Seguridad de Windows", "registroEquipo", true, "rojo", "El escudito de la barra de tareas.", "securityhealthsystray.exe"),
   inicio("r32|Adobe Creative Cloud", "Adobe Creative Cloud", "registroEquipo32", true, "verde", "Administra e instala apps de Adobe. No hace falta que arranque con Windows."),
   inicio("cu|Steam.lnk", "Steam", "carpetaUsuario", false, "verde", "Tienda de juegos. Si no estás jugando, podés cerrarlo."),
 ];
 
-function inicio(id: string, nombre: string, origen: ProgramaInicio["origen"], habilitado: boolean, semaforo: ProgramaInicio["semaforo"], explicacion: string): ProgramaInicio {
-  const requiereAdmin = origen !== "registroUsuario" && origen !== "carpetaUsuario";
-  return { id, nombre, comando: "", origen, habilitado, requiereAdmin, categoria: "", explicacion, semaforo };
+function inicio(id: string, nombre: string, origen: ProgramaInicio["origen"], habilitado: boolean, semaforo: ProgramaInicio["semaforo"], explicacion: string, identidad: string | null = null): ProgramaInicio {
+  const requiereAdmin = !["registroUsuario", "carpetaUsuario", "tareaDeApp"].includes(origen);
+  return { id, nombre, comando: "", origen, habilitado, requiereAdmin, categoria: "", explicacion, semaforo, identidad };
 }
 
 let zonas: Zona[] = [
