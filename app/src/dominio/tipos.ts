@@ -25,6 +25,7 @@ export interface App {
   procesos: number;
   cpu: number;
   ram: number;
+  identidad: string;
 }
 
 export type Cierre = "amable" | "forzado";
@@ -34,7 +35,8 @@ export type Origen =
   | "registroEquipo"
   | "registroEquipo32"
   | "carpetaUsuario"
-  | "carpetaEquipo";
+  | "carpetaEquipo"
+  | "tareaDeApp";
 
 export interface ProgramaInicio {
   id: string;
@@ -46,6 +48,7 @@ export interface ProgramaInicio {
   categoria: string;
   explicacion: string;
   semaforo: Semaforo;
+  identidad: string | null;
 }
 
 export interface Medicion {

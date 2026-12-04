@@ -28,12 +28,18 @@ struct Entrada {
     compartido: bool,
     #[serde(default, rename = "siSeCierra")]
     si_se_cierra: Option<String>,
+    #[serde(default)]
+    familia: Option<String>,
 }
 
 static CATALOGO: LazyLock<HashMap<String, Entrada>> = LazyLock::new(|| {
     let lista: Vec<Entrada> =
         serde_json::from_str(include_str!("catalogo.json")).expect("catalogo.json inválido");
     lista.into_iter().map(|e| (e.exe.to_lowercase(), e)).collect()
+});
+
+static FAMILIAS: LazyLock<HashMap<String, &'static Entrada>> = LazyLock::new(|| {
+    CATALOGO.values().filter_map(|e| e.familia.as_ref().map(|f| (f.to_lowercase(), e))).collect()
 });
 
 /// ¿Es un componente que trabaja para otra app, como `msedgewebview2.exe`?
@@ -62,13 +68,7 @@ pub struct Clasificacion {
 /// 3. Cualquier otro programa desconocido: amarillo.
 pub fn clasificar(exe: &str, ruta: Option<&Path>) -> Clasificacion {
     if let Some(e) = CATALOGO.get(&exe.to_lowercase()) {
-        return Clasificacion {
-            nombre: Some(e.nombre.clone()),
-            si_se_cierra: e.si_se_cierra.clone(),
-            categoria: e.categoria.clone(),
-            explicacion: e.explicacion.clone(),
-            semaforo: e.semaforo,
-        };
+        return de_entrada(e);
     }
     let del_sistema = match ruta {
         None => cfg!(windows),
@@ -91,6 +91,31 @@ pub fn clasificar(exe: &str, ruta: Option<&Path>) -> Clasificacion {
                 .into(),
             semaforo: Semaforo::Amarillo,
         }
+    }
+}
+
+pub fn clasificar_paquete(familia: &str) -> Clasificacion {
+    FAMILIAS.get(&familia.to_lowercase()).map_or_else(
+        || Clasificacion {
+            nombre: None,
+            si_se_cierra: None,
+            categoria: "otro".into(),
+            explicacion:
+                "App de la Microsoft Store que no está en nuestra lista. Desactivarla no la desinstala."
+                    .into(),
+            semaforo: Semaforo::Amarillo,
+        },
+        |e| de_entrada(e),
+    )
+}
+
+fn de_entrada(e: &Entrada) -> Clasificacion {
+    Clasificacion {
+        nombre: Some(e.nombre.clone()),
+        si_se_cierra: e.si_se_cierra.clone(),
+        categoria: e.categoria.clone(),
+        explicacion: e.explicacion.clone(),
+        semaforo: e.semaforo,
     }
 }
 
@@ -149,5 +174,26 @@ mod tests {
         let c = clasificar("mi-programa.exe", Some(Path::new("/opt/mi-programa")));
         assert_eq!(c.semaforo, Semaforo::Amarillo);
         assert!(c.nombre.is_none());
+    }
+
+    #[test]
+    fn una_app_de_la_store_se_reconoce_por_su_familia_sin_importar_mayusculas() {
+        let c = clasificar_paquete("microsoft.yourphone_8wekyb3d8bbwe");
+        assert_eq!(c.nombre.as_deref(), Some("Vincular a tu teléfono"));
+        assert_eq!(c.semaforo, Semaforo::Verde);
+    }
+
+    #[test]
+    fn una_app_de_la_store_desconocida_es_amarilla_y_sin_nombre() {
+        let c = clasificar_paquete("Fabricante.AppRara_abc123");
+        assert_eq!(c.nombre, None);
+        assert_eq!(c.semaforo, Semaforo::Amarillo);
+    }
+
+    #[test]
+    fn no_hay_dos_entradas_con_la_misma_familia() {
+        let lista: Vec<Entrada> = serde_json::from_str(include_str!("catalogo.json")).unwrap();
+        let familias: Vec<_> = lista.iter().filter_map(|e| e.familia.as_deref()).collect();
+        assert_eq!(familias.len(), FAMILIAS.len());
     }
 }

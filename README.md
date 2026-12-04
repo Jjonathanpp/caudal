@@ -52,8 +52,8 @@ La mayoría de los «optimizadores» asustan con «1.284 problemas encontrados»
 | Pantalla | Qué resuelve |
 |---|---|
 | **Resumen** | Si la PC está tranquila o exigida, en una línea. Procesador, memoria y disco en vivo, el último minuto del procesador y hasta tres sugerencias concretas. |
-| **Apps abiertas** | Las apps agrupadas por programa: los 30 procesos de Chrome son una sola fila. Cada una tiene su nombre real, una explicación y un semáforo: 🟢 se puede cerrar, 🟡 depende de vos, 🔴 es de Windows y no se toca. Cerrar primero lo pide «amablemente», como tocar la X. |
-| **Al prender la PC** | Los programas que arrancan con Windows. Se desactivan igual que desde el Administrador de tareas: no se borra nada y se ve también desde Windows. |
+| **Apps abiertas** | Las apps agrupadas por programa: los 30 procesos de Chrome son una sola fila. Cada una tiene su nombre real, una explicación y un semáforo: 🟢 se puede cerrar, 🟡 depende de vos, 🔴 es de Windows y no se toca. Cerrar primero lo pide «amablemente», como tocar la X. Si la app arranca con Windows, lo dice y ofrece «Cerrar y que no vuelva». |
+| **Al prender la PC** | Los programas que arrancan con Windows, incluidas las apps de la Microsoft Store (como Vincular a tu teléfono). Se desactivan igual que desde el Administrador de tareas: no se borra nada y se ve también desde Windows. |
 | **Limpieza** | Archivos temporales de más de un día y la papelera, mostrando antes cuánto espacio se libera. |
 | **Ajustes de Windows** | Apagar lo que Windows hace de fondo: Copilot, Recall, Widgets, Edge en segundo plano, grabación de juegos, telemetría, ID de publicidad, sugerencias y Optimización de entrega. Cada ajuste explica qué cambia y muestra su estado real. |
 

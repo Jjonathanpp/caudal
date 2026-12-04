@@ -14,6 +14,7 @@ const app = (cambios: Partial<App>): App => ({
   procesos: 3,
   cpu: 1,
   ram: RAM_MINIMA,
+  identidad: "spotify.exe",
   ...cambios,
 });
 
@@ -27,6 +28,7 @@ const programa = (cambios: Partial<ProgramaInicio>): ProgramaInicio => ({
   categoria: "multimedia",
   explicacion: "",
   semaforo: "verde",
+  identidad: "spotify.exe",
   ...cambios,
 });
 
