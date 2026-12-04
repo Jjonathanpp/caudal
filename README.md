@@ -72,7 +72,7 @@ La mayoría de los «optimizadores» asustan con «1.284 problemas encontrados»
 - **Lo de Windows no se toca.** Los procesos del sistema están en rojo y la app no deja cerrarlos. A cambio, explica qué dejaría de funcionar.
 - **La limpieza es conservadora.** Borra solo archivos con más de 24 horas, saltea los que están en uso y nunca sigue enlaces ni junctions hacia otras carpetas.
 - **Permisos de administrador solo a pedido.** Lo que es de tu usuario funciona sin permisos. Lo que cambia toda la PC explica por qué los necesita, y la app se vuelve a abrir como administrador solo si vos lo pedís.
-- **Sin red ni telemetría.** La app no se conecta a internet ni manda datos.
+- **Sin telemetría.** La única conexión es al abrirse: le pregunta a GitHub si hay una versión nueva. No manda ningún dato de tu PC.
 
 ## Capturas
 
@@ -156,7 +156,7 @@ sequenceDiagram
 | Capa | Qué se usa |
 |---|---|
 | Núcleo | Rust 2024 · `sysinfo` (CPU, RAM, disco, procesos) · `winreg` (registro) · `windows` (API de Win32) · `serde` · `thiserror` |
-| App de escritorio | Tauri 2, con el permiso mínimo (`core:default`) y CSP solo local · instalador NSIS |
+| App de escritorio | Tauri 2, con los permisos justos (`core:default`, buscar actualizaciones y reiniciarse) y CSP solo local · instalador NSIS · actualizaciones firmadas |
 | Interfaz | React 19 · TypeScript · Tailwind CSS 4 · `lucide-react`. Sin librerías de componentes: el JS pesa 86 KB comprimido |
 | Calidad | `cargo test` · `clippy -D warnings` · `rustfmt` · Vitest · GitHub Actions en Ubuntu y Windows · Dependabot |
 
@@ -197,12 +197,12 @@ En Linux, la app compila y muestra procesos reales, pero arranque, limpieza y aj
 
 ## Calidad y CI
 
-- **Tests:** 51 en el núcleo y 43 en la interfaz, más los que corren solo en Windows contra el registro y la API reales (desactivar un programa de inicio, aplicar y deshacer un ajuste). La lógica se escribe con TDD: primero el test que falla.
+- **Tests:** 51 en el núcleo y 48 en la interfaz, más los que corren solo en Windows contra el registro y la API reales (desactivar un programa de inicio, aplicar y deshacer un ajuste). La lógica se escribe con TDD: primero el test que falla.
 - **CI** ([`ci.yml`](.github/workflows/ci.yml)), en cada push y en tres jobs en paralelo:
   1. la interfaz: tipos, tests y build;
   2. el núcleo en **Ubuntu y Windows**: formato, clippy y tests;
   3. el instalador en Windows, que queda como artefacto descargable.
-- **Release** ([`release.yml`](.github/workflows/release.yml)): un tag `vX.Y.Z` arma el instalador y crea el release en borrador, que se publica después de probarlo.
+- **Release** ([`release.yml`](.github/workflows/release.yml)): un tag `vX.Y.Z` (igual a la versión de `app/package.json`) arma el instalador, firma la actualización y crea el release en borrador. Cuando se publica, las apps ya instaladas ofrecen «Actualizar» solas.
 - **En local:** `npm run verificar` corre lo mismo que el CI (unos 15 s con caché), incluido clippy compilando para Windows desde Linux. `npm run capturas` saca todas las pantallas en claro y oscuro.
 
 ## Hoja de ruta
@@ -211,7 +211,8 @@ En Linux, la app compila y muestra procesos reales, pero arranque, limpieza y aj
 - [ ] Tareas programadas de terceros (actualizadores) en «Al prender la PC».
 - [ ] Medir antes y después de cada cambio y mostrar la diferencia real.
 - [ ] Historial de cambios con «Deshacer todo».
-- [ ] Actualizaciones automáticas e instalador firmado.
+- [x] Actualizaciones desde la app, firmadas.
+- [ ] Instalador firmado.
 - [ ] Interfaz en inglés.
 
 ## Licencia

@@ -75,7 +75,7 @@ Most "PC optimizers" scare people with "1,284 problems found" and sell cleanups 
 - **It leaves Windows itself alone.** System processes are red and can't be closed from the app. Instead, it explains what would stop working.
 - **Cleanup is conservative.** It only deletes files older than 24 hours, skips files in use, and never follows links or junctions into other folders.
 - **Admin rights only when you ask.** Per-user changes work without them. Machine-wide changes explain why they need them, and the app only restarts as administrator if you ask it to.
-- **No network, no telemetry.** The app doesn't connect to the internet or send data anywhere.
+- **No telemetry.** The only connection happens at launch: it asks GitHub whether there's a new version. Nothing about your PC is sent.
 
 ## Screenshots
 
@@ -159,7 +159,7 @@ sequenceDiagram
 | Layer | What it uses |
 |---|---|
 | Core | Rust 2024 · `sysinfo` (CPU, RAM, disk, processes) · `winreg` (registry) · `windows` (Win32 API) · `serde` · `thiserror` |
-| Desktop app | Tauri 2 with the minimum permission set (`core:default`) and a local-only CSP · NSIS installer |
+| Desktop app | Tauri 2 with just the permissions it needs (`core:default`, checking for updates and restarting) and a local-only CSP · NSIS installer · signed updates |
 | UI | React 19 · TypeScript · Tailwind CSS 4 · `lucide-react`. No component library: the JS is 86 KB gzipped |
 | Quality | `cargo test` · `clippy -D warnings` · `rustfmt` · Vitest · GitHub Actions on Ubuntu and Windows · Dependabot |
 
@@ -202,12 +202,12 @@ On Linux the app builds and shows real processes, but startup, cleanup and setti
 
 ## Quality and CI
 
-- **Tests:** 51 in the core and 43 in the UI, plus Windows-only tests that run against the real registry and API (disabling a startup program, applying and undoing a setting). Logic is written test-first.
+- **Tests:** 51 in the core and 48 in the UI, plus Windows-only tests that run against the real registry and API (disabling a startup program, applying and undoing a setting). Logic is written test-first.
 - **CI** ([`ci.yml`](.github/workflows/ci.yml)) runs on every push, as three parallel jobs:
   1. UI: types, tests and build;
   2. core on **Ubuntu and Windows**: formatting, clippy and tests;
   3. the Windows installer, kept as a downloadable artifact.
-- **Release** ([`release.yml`](.github/workflows/release.yml)): a `vX.Y.Z` tag builds the installer and creates a draft release, published after testing.
+- **Release** ([`release.yml`](.github/workflows/release.yml)): a `vX.Y.Z` tag (matching the version in `app/package.json`) builds the installer, signs the update and creates a draft release. Once it's published, installed copies offer «Actualizar» on their own.
 - **Locally:** `npm run verificar` runs the same checks as CI (about 15 s with cache), including clippy cross-compiling for Windows from Linux. `npm run capturas` screenshots every screen in light and dark.
 
 ## Roadmap
@@ -216,7 +216,8 @@ On Linux the app builds and shows real processes, but startup, cleanup and setti
 - [ ] Third-party scheduled tasks (updaters) in Startup.
 - [ ] Measure before and after each change and show the real difference.
 - [ ] Change history with "Undo all".
-- [ ] Automatic updates and a signed installer.
+- [x] Signed in-app updates.
+- [ ] Signed installer.
 - [ ] English interface.
 
 ## License
