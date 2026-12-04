@@ -83,7 +83,9 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: npx tauri build
+      - name: Instalador sin firmar actualizaciones (la clave solo está en el release)
+        shell: bash
+        run: npx tauri build --config '{"bundle":{"createUpdaterArtifacts":false}}'
       - name: Tamaño del instalador (RNF-01)
         shell: pwsh
         run: |
