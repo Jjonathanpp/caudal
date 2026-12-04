@@ -115,6 +115,8 @@ fn ventana_visible(app: &AppHandle) -> bool {
 pub fn run() {
     let sistema = Sistema::nuevo().expect("no se pudo leer el estado de la PC");
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .manage(Estado(Mutex::new(sistema)))
         .setup(|app| {
             let datos = app.path().app_data_dir()?;

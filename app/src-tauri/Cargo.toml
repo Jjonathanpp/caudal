@@ -17,4 +17,7 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 nucleo = { path = "../nucleo" }
+serde_json = "1"
 tauri = { version = "2", features = [] }
+tauri-plugin-process = "2"
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy"] }

@@ -8,6 +8,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { AvisoActualizacion } from "./Actualizacion";
 import { BotonModoAdmin } from "./ModoAdmin";
 
 export type Pantalla = "resumen" | "apps" | "arranque" | "limpieza" | "windows";
@@ -41,6 +42,7 @@ export function Shell({ actual, esAdmin, alElegir, aviso, children }: ShellProps
         </div>
         <Navegacion actual={actual} alElegir={alElegir} />
         <div className="mt-auto px-2.5 text-chico text-tinta-2">
+          <AvisoActualizacion />
           {esAdmin ? (
             <p className="flex items-center gap-2">
               <ShieldCheck size={15} aria-hidden /> Modo administrador activo
